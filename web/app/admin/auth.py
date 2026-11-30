@@ -23,8 +23,12 @@ def login_required(view):
 
 def check_credentials(username: str, password: str) -> bool:
     """Bandingkan dengan akun admin di konfigurasi, tahan serangan timing."""
-    expected_user = current_app.config["ADMIN_USERNAME"]
-    expected_pass = current_app.config["ADMIN_PASSWORD"]
+    expected_user = current_app.config["ADMIN_USERNAME"] or ""
+    expected_pass = current_app.config["ADMIN_PASSWORD"] or ""
+    # ADMIN_PASSWORD kosong (mis. env diisi "") tidak boleh berarti "login
+    # dengan password kosong diterima". Tolak semua login sampai diisi.
+    if not expected_user or not expected_pass:
+        return False
     user_ok = hmac.compare_digest(username.encode(), expected_user.encode())
     pass_ok = hmac.compare_digest(password.encode(), expected_pass.encode())
     return user_ok and pass_ok
