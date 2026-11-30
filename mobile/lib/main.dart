@@ -7,9 +7,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'app.dart';
 import 'core/config/api_config.dart';
 import 'core/providers/shared_preferences_provider.dart';
+import 'core/utils/release_logging.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Log berisi email/UID pengguna: jangan tulis ke logcat di APK release.
+  silenceDebugPrintInRelease();
 
   // Lock orientation to portrait
   await SystemChrome.setPreferredOrientations([
