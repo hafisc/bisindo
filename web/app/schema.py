@@ -92,10 +92,12 @@ def _make_letter_nullable(inspector, tables: set[str]) -> None:
     db.session.execute(text("PRAGMA foreign_keys=OFF"))
     db.session.execute(text(_DETECTION_LOGS_DDL))
 
+    # Nama kolom berasal dari konstanta _COPIED_COLUMNS, bukan input pengguna,
+    # jadi f-string ini aman dari SQL injection (temuan bandit B608 dicek).
     target_columns = ", ".join(_COPIED_COLUMNS)
     db.session.execute(
         text(
-            f"INSERT INTO detection_logs_new ({target_columns}) "
+            f"INSERT INTO detection_logs_new ({target_columns}) "  # nosec B608
             f"SELECT {target_columns} FROM detection_logs"
         )
     )

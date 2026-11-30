@@ -52,6 +52,21 @@ class Config:
     FIREBASE_PROJECT_ID = os.environ.get("FIREBASE_PROJECT_ID", "bisindo-translator-5b185")
     REQUIRE_FIREBASE_AUTH = os.environ.get("REQUIRE_FIREBASE_AUTH", "0") in ("1", "true", "True")
 
+    # Content-Security-Policy untuk semua respons. Script hanya dari server
+    # sendiri (tanpa script inline); style inline masih diizinkan karena
+    # template memakai atribut style. Font Poppins dari Google Fonts.
+    CONTENT_SECURITY_POLICY = (
+        "default-src 'self'; "
+        "script-src 'self'; "
+        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+        "font-src 'self' https://fonts.gstatic.com; "
+        "img-src 'self' data:; "
+        "object-src 'none'; "
+        "base-uri 'self'; "
+        "form-action 'self'; "
+        "frame-ancestors 'none'"
+    )
+
     ADMIN_USERNAME = os.environ.get("ADMIN_USERNAME", "admin")
     ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "admin123")
 

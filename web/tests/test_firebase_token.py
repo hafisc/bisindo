@@ -97,8 +97,27 @@ def test_tanpa_token_ditolak_saat_verifikasi_wajib(client):
         make_token(iss="https://securetoken.google.com/proyek-lain"),
         make_token(exp=int(time.time()) - 3600, iat=int(time.time()) - 7200),
         "bukan-token",
+        # Serangan "alg none": token tanpa tanda tangan sama sekali.
+        jwt.encode(
+            {
+                "iss": f"https://securetoken.google.com/{PROJECT_ID}",
+                "aud": PROJECT_ID,
+                "sub": "uid-penyerang",
+                "iat": int(time.time()),
+                "exp": int(time.time()) + 3600,
+            },
+            None,
+            algorithm="none",
+        ),
     ],
-    ids=["tanda-tangan-palsu", "audience-salah", "issuer-salah", "kedaluwarsa", "rusak"],
+    ids=[
+        "tanda-tangan-palsu",
+        "audience-salah",
+        "issuer-salah",
+        "kedaluwarsa",
+        "rusak",
+        "alg-none",
+    ],
 )
 def test_token_tidak_sah_ditolak(client, token):
     response = client.get("/api/history", headers=bearer(token))
