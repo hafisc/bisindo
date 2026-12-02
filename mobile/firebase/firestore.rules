@@ -1,0 +1,29 @@
+rules_version = '2';
+
+// Aturan keamanan Cloud Firestore untuk aplikasi BISINDO Translator.
+//
+// Aplikasi hanya memakai koleksi `users/{uid}` (lihat
+// lib/features/profile/data/datasources/user_profile_remote_data_source.dart).
+// Setiap pengguna hanya boleh membaca dan mengubah dokumennya sendiri
+// (OWASP Mobile M3 / OWASP A01: mencegah IDOR antar pengguna).
+//
+// Cara memasang: Firebase Console > Firestore Database > Rules, tempel isi
+// berkas ini, lalu Publish. Atau dengan Firebase CLI:
+//   firebase deploy --only firestore:rules
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    match /users/{userId} {
+      allow read, write: if isOwner(userId);
+    }
+
+    // Koleksi lain tidak dipakai aplikasi: tolak semua akses.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+  }
+}

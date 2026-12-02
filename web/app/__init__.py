@@ -6,7 +6,7 @@ from dotenv import load_dotenv
 # .env harus dibaca sebelum Config di-import, karena Config membaca environment.
 load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 
-from flask import Flask, redirect, url_for  # noqa: E402
+from flask import Flask, redirect, request, url_for  # noqa: E402
 
 from .config import INSTANCE_DIR, Config  # noqa: E402
 from .extensions import db  # noqa: E402
@@ -49,6 +49,24 @@ def create_app(config_overrides: dict | None = None) -> Flask:
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("X-Frame-Options", "DENY")
         response.headers.setdefault("Referrer-Policy", "same-origin")
+        # CSP: script hanya dari server sendiri, jadi script sisipan (XSS)
+        # tidak dijalankan browser. Lihat CONTENT_SECURITY_POLICY di config.
+        csp = app.config.get("CONTENT_SECURITY_POLICY")
+        if csp:
+            response.headers.setdefault("Content-Security-Policy", csp)
+        # Panel admin tidak memakai kamera, mikrofon, atau lokasi.
+        response.headers.setdefault(
+            "Permissions-Policy", "camera=(), microphone=(), geolocation=()"
+        )
+        # HSTS hanya berarti di HTTPS, jadi ikut SESSION_COOKIE_SECURE.
+        if app.config.get("SESSION_COOKIE_SECURE"):
+            response.headers.setdefault(
+                "Strict-Transport-Security", "max-age=31536000; includeSubDomains"
+            )
+        # Halaman admin berisi data pengguna: jangan disimpan di cache
+        # browser atau proxy, supaya tidak terbaca setelah logout.
+        if request.path.startswith("/admin"):
+            response.headers.setdefault("Cache-Control", "no-store")
         return response
 
     try:
