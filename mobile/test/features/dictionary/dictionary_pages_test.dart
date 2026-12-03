@@ -1,10 +1,11 @@
 import 'package:bisindo_translator/features/auth/presentation/pages/legal_page.dart';
+import 'package:bisindo_translator/features/dictionary/data/repositories/dummy_dictionary_repository.dart';
 import 'package:bisindo_translator/features/dictionary/data/repositories/letter_pose_repository.dart';
 import 'package:bisindo_translator/features/dictionary/domain/models/letter_pose.dart';
 import 'package:bisindo_translator/features/dictionary/presentation/pages/dictionary_detail_page.dart';
+import 'package:bisindo_translator/features/dictionary/presentation/pages/dictionary_page.dart';
 import 'package:bisindo_translator/features/dictionary/presentation/pages/favorite_page.dart';
 import 'package:bisindo_translator/features/dictionary/presentation/providers/favorites_provider.dart';
-import 'package:bisindo_translator/features/dictionary/presentation/widgets/hand_pose_view.dart';
 import 'package:bisindo_translator/features/home/presentation/pages/home_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -42,7 +43,16 @@ void main() {
     ) async {
       await _pump(tester, const DictionaryDetailPage(id: 'letter_V'));
 
-      expect(find.byType(HandPoseView), findsOneWidget);
+      expect(
+        find.byWidgetPredicate(
+          (w) =>
+              w is Image &&
+              w.image is AssetImage &&
+              (w.image as AssetImage).assetName ==
+                  'assets/images/alphabet/v.png',
+        ),
+        findsOneWidget,
+      );
       expect(find.text('Peragakan dengan satu tangan.'), findsOneWidget);
       expect(
         find.textContaining('Telunjuk dan jari tengah lurus'),
@@ -73,13 +83,25 @@ void main() {
     });
   });
 
-  testWidgets('detail kata memakai panduan dari repository kamus', (
+  testWidgets('Kamus hanya berisi huruf dan pencarian menyaring huruf', (
     tester,
   ) async {
-    await _pump(tester, const DictionaryDetailPage(id: 'word_maaf'));
+    await _pump(tester, const DictionaryPage());
 
-    expect(find.byType(HandPoseView), findsNothing);
-    expect(find.text('Kuncupkan semua jari tangan kanan.'), findsOneWidget);
+    expect(find.text('Huruf A-Z'), findsOneWidget);
+    expect(find.text('Cari huruf...'), findsOneWidget);
+    expect(find.text('Lihat Semua'), findsNothing);
+    expect(find.byType(ChoiceChip), findsNothing);
+    expect(DummyDictionaryRepository.allItems, hasLength(26));
+
+    await tester.enterText(find.byType(TextField), 'maaf');
+    await tester.pumpAndSettle();
+    expect(find.text('Hasil Pencarian (0)'), findsOneWidget);
+    expect(find.text('Huruf tidak ditemukan.'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'q');
+    await tester.pumpAndSettle();
+    expect(find.text('Hasil Pencarian (1)'), findsOneWidget);
   });
 
   group('Halaman Favorit', () {

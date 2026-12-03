@@ -1,5 +1,7 @@
 import '../../domain/models/dictionary_item.dart';
 
+/// Isi Kamus: huruf A–Z BISINDO. Gambar dari `assets/images/alphabet/`,
+/// panduan dari `assets/data/bisindo_poses.json`.
 class DummyDictionaryRepository {
   static final List<DictionaryItem> allItems = [
     // Alphabet A-Z
@@ -15,43 +17,8 @@ class DummyDictionaryRepository {
       );
     }),
 
-    // Some Kata Umum
-    const DictionaryItem(
-      id: 'word_terima_kasih',
-      title: 'Terima kasih',
-      category: DictionaryCategory.kataUmum,
-      imageUrl: '',
-      instructions: [
-        'Bentuk tangan terbuka.',
-        'Sentuh dagu dengan ujung jari.',
-        'Gerakkan tangan ke depan dan ke bawah.',
-      ],
-      tips: 'Tersenyum saat melakukan isyarat ini.',
-    ),
-    const DictionaryItem(
-      id: 'word_tolong',
-      title: 'Tolong',
-      category: DictionaryCategory.kataUmum,
-      imageUrl: '',
-      instructions: [
-        'Letakkan telapak tangan kiri terbuka menghadap atas.',
-        'Letakkan tangan kanan di atas telapak tangan kiri.',
-        'Angkat kedua tangan ke atas perlahan.',
-      ],
-      tips: 'Gerakan ini menunjukkan mengangkat sesuatu atau meminta bantuan.',
-    ),
-    const DictionaryItem(
-      id: 'word_maaf',
-      title: 'Maaf',
-      category: DictionaryCategory.kataUmum,
-      imageUrl: '',
-      instructions: [
-        'Kuncupkan semua jari tangan kanan.',
-        'Letakkan ujung jari di dada tengah.',
-        'Putar tangan di dada.',
-      ],
-      tips: 'Tunjukkan ekspresi wajah memohon maaf.',
-    ),
+    // Kata belum dimasukkan: model deteksi baru mengenali huruf, dan
+    // panduan kata perlu dicek dulu dengan sumber BISINDO yang tepercaya.
   ];
 
   static List<DictionaryItem> getItemsByCategory(DictionaryCategory? category) {

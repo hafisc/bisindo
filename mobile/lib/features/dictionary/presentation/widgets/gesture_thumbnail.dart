@@ -4,9 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/repositories/letter_pose_repository.dart';
 import 'hand_pose_view.dart';
 
-/// Ilustrasi kecil sebuah gesture. Huruf memakai kerangka tangan dari dataset,
-/// kata memakai ikon karena belum ada data pose untuk kata. Latar ditentukan
-/// pemanggil (lihat [GestureThumbnail.backgroundFor]).
+/// Ilustrasi kecil sebuah gesture. Huruf A–Z memakai foto tangan dari
+/// `assets/images/alphabet/`, huruf tanpa foto memakai kerangka tangan dari
+/// dataset, kata memakai ikon. Latar ditentukan pemanggil
+/// (lihat [GestureThumbnail.backgroundFor]).
 class GestureThumbnail extends ConsumerWidget {
   final String title;
   final bool isLetter;
@@ -21,12 +22,31 @@ class GestureThumbnail extends ConsumerWidget {
     this.strokeRatio = 0.028,
   });
 
-  /// Warna latar yang dipakai Kamus: peach untuk huruf, biru muda untuk kata.
+  /// Warna latar yang dipakai Kamus: putih untuk huruf (menyatu dengan latar
+  /// foto), biru muda untuk kata.
   static Color backgroundFor({required bool isLetter}) =>
-      isLetter ? const Color(0xFFFDEEE8) : const Color(0xFFE8F4FD);
+      isLetter ? Colors.white : const Color(0xFFE8F4FD);
+
+  /// Path foto abjad untuk satu huruf A–Z, atau null bila bukan huruf tunggal.
+  static String? photoFor(String title) {
+    final letter = title.trim().toUpperCase();
+    if (letter.length != 1) return null;
+    final code = letter.codeUnitAt(0);
+    if (code < 0x41 || code > 0x5A) return null;
+    return 'assets/images/alphabet/${letter.toLowerCase()}.png';
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final photo = isLetter ? photoFor(title) : null;
+    if (photo != null) {
+      return Image.asset(
+        photo,
+        fit: BoxFit.contain,
+        filterQuality: FilterQuality.medium,
+      );
+    }
+
     final poses = isLetter ? ref.watch(letterPosesProvider).valueOrNull : null;
     final pose = poses?[title.toUpperCase()];
 
