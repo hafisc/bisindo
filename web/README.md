@@ -85,7 +85,7 @@ Aplikasi mobile mengirim `Authorization: Bearer <Firebase ID token>`. Server mem
 
 | Variabel | Bawaan | Keterangan |
 | :--- | :--- | :--- |
-| `FIREBASE_PROJECT_ID` | `bisindo-translator-5b185` | Project Firebase yang menerbitkan token |
+| `FIREBASE_PROJECT_ID` | `bisindo-translator-e87d1` | Project Firebase yang menerbitkan token |
 | `REQUIRE_FIREBASE_AUTH` | `0` | `1` berarti request tanpa token ditolak. Wajib `1` di server publik |
 
 Selama `REQUIRE_FIREBASE_AUTH=0`, header `X-User-Id` tanpa token masih diterima supaya pengembangan lokal tetap mudah. Header ini tidak diverifikasi.
@@ -119,7 +119,7 @@ Setelah training selesai, unggah `svm_rbf_bisindo.joblib` di halaman Model, lalu
 
 ### PythonAnywhere (gratis, tanpa kartu)
 
-Akun gratis PythonAnywhere tidak meminta kartu dan server tidak tertidur. Database memakai SQLite di akun itu, karena akun gratis tidak bisa terhubung ke Postgres luar. Model dibuat dengan scikit-learn 1.9, jadi pasang dependensi di virtualenv sendiri, jangan memakai versi bawaan PythonAnywhere.
+Akun gratis PythonAnywhere tidak meminta kartu dan server tidak tertidur. Database memakai SQLite di akun itu, karena akun gratis tidak bisa terhubung ke Postgres luar. Model dibuat dengan scikit-learn 1.7.2 (dikunci di `requirements.txt`), jadi pasang dependensi di virtualenv sendiri, jangan memakai versi bawaan PythonAnywhere.
 
 1. Daftar akun Beginner di [pythonanywhere.com](https://www.pythonanywhere.com/registration/register/beginner/). Username menjadi alamat server: `https://<username>.pythonanywhere.com`.
 2. Buka **Consoles**, lalu **Bash**, dan jalankan:

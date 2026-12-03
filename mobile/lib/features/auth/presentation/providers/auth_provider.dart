@@ -395,6 +395,26 @@ class EmailVerificationNotifier extends Notifier<EmailVerificationState> {
     );
   }
 
+  /// Pemeriksaan latar belakang dari halaman verifikasi. Tidak menampilkan
+  /// pesan apa pun saat belum terverifikasi atau gagal (misalnya offline),
+  /// dan tidak berjalan dobel bila pemeriksaan sebelumnya belum selesai.
+  Future<bool> checkSilently({
+    required String email,
+    required String password,
+  }) async {
+    if (state.isChecking || state.isVerified) return state.isVerified;
+    state = state.copyWith(isChecking: true, message: null);
+
+    final result = await _checkEmailVerifiedUseCase(
+      CheckEmailVerifiedParams(email: email, password: password),
+    );
+    final verified = result.fold((_) => false, (v) => v);
+
+    if (_isDisposed) return verified;
+    state = state.copyWith(isChecking: false, isVerified: verified);
+    return verified;
+  }
+
   void reset() {
     state = const EmailVerificationState();
   }

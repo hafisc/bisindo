@@ -1,5 +1,7 @@
 package com.bisindo.bisindo_translator
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
 import android.graphics.BitmapFactory
 import android.os.Handler
 import android.os.Looper
@@ -18,6 +20,7 @@ class MainActivity : FlutterActivity(), HandLandmarkerHelper.LandmarkerListener 
     companion object {
         private const val CHANNEL = "com.bisindo.mediapipe/hand_landmark"
         private const val TAG = "MainActivity"
+        private const val EMAIL_CHANNEL = "com.bisindo/email"
     }
 
     private var methodChannel: MethodChannel? = null
@@ -36,6 +39,16 @@ class MainActivity : FlutterActivity(), HandLandmarkerHelper.LandmarkerListener 
             null
         }
 
+        // Membuka aplikasi email bawaan dari halaman verifikasi email.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, EMAIL_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                if (call.method == "openEmailApp") {
+                    result.success(openEmailApp())
+                } else {
+                    result.notImplemented()
+                }
+            }
+
         methodChannel?.setMethodCallHandler { call: MethodCall, result: MethodChannel.Result ->
             when (call.method) {
                 "isAvailable" -> result.success(handLandmarkerHelper?.isAvailable() ?: false)
@@ -47,6 +60,18 @@ class MainActivity : FlutterActivity(), HandLandmarkerHelper.LandmarkerListener 
                 }
                 else -> result.notImplemented()
             }
+        }
+    }
+
+    /** Buka kotak masuk aplikasi email (Gmail, dsb.). False bila tidak ada. */
+    private fun openEmailApp(): Boolean {
+        val intent = Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_EMAIL)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        return try {
+            startActivity(intent)
+            true
+        } catch (e: ActivityNotFoundException) {
+            false
         }
     }
 

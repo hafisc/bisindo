@@ -76,6 +76,15 @@ def _parse_confidence(payload: dict) -> float:
     return value
 
 
+def letter_from_title(title: str, entry_type: str) -> str | None:
+    """Huruf A-Z dari judul riwayat bertipe 'Huruf', supaya kolom `letter`
+    terisi dan statistik huruf di panel admin ikut menghitungnya."""
+    candidate = title.strip().upper()
+    if entry_type == "Huruf" and len(candidate) == 1 and "A" <= candidate <= "Z":
+        return candidate
+    return None
+
+
 def _build_log(user_id: int, payload: dict) -> DetectionLog:
     """Validasi payload lalu bentuk objek DetectionLog baru."""
     title = clean_text(payload, "title", MAX_TITLE, required=True)
@@ -97,6 +106,7 @@ def _build_log(user_id: int, payload: dict) -> DetectionLog:
 
     return DetectionLog(
         user_id=user_id,
+        letter=letter_from_title(title, entry_type),
         title=title,
         type=entry_type,
         category=category,

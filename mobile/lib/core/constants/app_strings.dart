@@ -48,8 +48,19 @@ class AppStrings {
   static const String homeMenuHistory = 'Riwayat\nTranslasi';
   static const String homeMenuFavorite = 'Favorit';
   static const String homeTipsTitle = 'Tips Hari Ini';
-  static const String homeTipsBody =
-      'Latih gesture setiap hari\nuntuk meningkatkan akurasi deteksi.';
+  /// Tips Beranda, bergiliran satu per hari (lihat `HomeTipsCard.tipFor`).
+  static const List<String> homeTips = [
+    'Latih gesture setiap hari untuk meningkatkan akurasi deteksi.',
+    'Pastikan tanganmu terkena cahaya yang cukup saat memindai.',
+    'Gunakan latar polos di belakang tangan supaya gesture mudah dikenali.',
+    'Jaga seluruh jari tetap terlihat di kamera, jangan sampai terpotong.',
+    'Banyak huruf BISINDO memakai dua tangan. Pastikan keduanya masuk kamera.',
+    'Tahan gesture sebentar sampai hasil terjemahan muncul.',
+    'Bingung bentuk sebuah huruf? Lihat gambarnya di Kamus BISINDO.',
+    'Simpan huruf yang sulit ke Favorit supaya mudah dilatih lagi.',
+    'Cek Riwayat Translasi untuk melihat hasil terjemahanmu sebelumnya.',
+    'Coba Mode Belajar untuk melatih huruf satu per satu.',
+  ];
 
   // ── Notification ──────────────────────────────────────────────
   static const String notificationTitle = 'Notifikasi';

@@ -67,7 +67,7 @@ class HomePage extends ConsumerWidget {
                   onFavoriteTap: () => context.push(AppRoutes.favorites),
                 ),
                 const SizedBox(height: 26),
-                const HomeTipsCard(),
+                HomeTipsCard(onTap: () => context.push(AppRoutes.learn)),
               ],
             ),
           ),

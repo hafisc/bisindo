@@ -66,7 +66,7 @@ class _DictionaryPageState extends ConsumerState<DictionaryPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Pelajari gesture bahasa isyarat Indonesia secara lengkap.',
+                      'Pelajari bentuk tangan abjad BISINDO dari A sampai Z.',
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: AppPalette.gray500,
                       ),
@@ -99,28 +99,6 @@ class _DictionaryPageState extends ConsumerState<DictionaryPage> {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 24),
-                    // Categories
-                    SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        children: [
-                          _buildFilterChip(
-                            'Semua',
-                            null,
-                            dictionaryState.selectedCategory,
-                            notifier,
-                          ),
-                          const SizedBox(width: 8),
-                          _buildFilterChip(
-                            'Huruf',
-                            DictionaryCategory.huruf,
-                            dictionaryState.selectedCategory,
-                            notifier,
-                          ),
-                        ],
-                      ),
-                    ),
                   ],
                 ),
               ),
@@ -133,48 +111,7 @@ class _DictionaryPageState extends ConsumerState<DictionaryPage> {
                 hasScrollBody: false,
                 child: Center(child: CircularProgressIndicator()),
               )
-            else if (dictionaryState.searchQuery.isEmpty &&
-                dictionaryState.selectedCategory == null) ...[
-              // Section for Huruf A-Z
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 24.0,
-                    vertical: 8.0,
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'Huruf A-Z',
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      TextButton(
-                        onPressed: () =>
-                            notifier.setCategory(DictionaryCategory.huruf),
-                        child: Row(
-                          children: [
-                            Text(
-                              'Lihat Semua',
-                              style: TextStyle(color: theme.primaryColor),
-                            ),
-                            Icon(
-                              Icons.arrow_forward,
-                              size: 16,
-                              color: theme.primaryColor,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              _buildGridSection(items: letterItems.take(26).toList()),
-              const SliverToBoxAdapter(child: SizedBox(height: 48)),
-            ] else ...[
+            else ...[
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
@@ -182,15 +119,21 @@ class _DictionaryPageState extends ConsumerState<DictionaryPage> {
                     vertical: 8.0,
                   ),
                   child: Text(
-                    'Hasil Pencarian (${filteredItems.length})',
+                    dictionaryState.searchQuery.isEmpty
+                        ? 'Huruf A-Z'
+                        : 'Hasil Pencarian (${filteredItems.length})',
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.bold,
                     ),
                   ),
                 ),
               ),
-              _buildGridSection(items: filteredItems),
-              const SliverToBoxAdapter(child: SizedBox(height: 250)),
+              _buildGridSection(
+                items: dictionaryState.searchQuery.isEmpty
+                    ? letterItems
+                    : filteredItems,
+              ),
+              const SliverToBoxAdapter(child: SizedBox(height: 120)),
             ],
             // Ruang untuk bar bawah dan tombol scan.
             SliverToBoxAdapter(
@@ -202,44 +145,13 @@ class _DictionaryPageState extends ConsumerState<DictionaryPage> {
     );
   }
 
-  Widget _buildFilterChip(
-    String label,
-    DictionaryCategory? category,
-    DictionaryCategory? selectedCategory,
-    DictionaryNotifier notifier,
-  ) {
-    final isSelected = selectedCategory == category;
-    final theme = Theme.of(context);
-
-    return ChoiceChip(
-      label: Text(label),
-      selected: isSelected,
-      onSelected: (selected) {
-        notifier.setCategory(selected ? category : null);
-      },
-      selectedColor: theme.colorScheme.primary,
-      labelStyle: TextStyle(
-        color: isSelected ? AppPalette.white : AppPalette.gray700,
-        fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-      ),
-      backgroundColor: AppPalette.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(24),
-        side: BorderSide(
-          color: isSelected ? theme.colorScheme.primary : AppPalette.gray300,
-        ),
-      ),
-      showCheckmark: false,
-    );
-  }
-
   Widget _buildGridSection({required List<DictionaryItem> items}) {
     final favorites = ref.watch(favoritesProvider);
     if (items.isEmpty) {
       return const SliverToBoxAdapter(
         child: Padding(
           padding: EdgeInsets.all(24.0),
-          child: Center(child: Text('Tidak ada data.')),
+          child: Center(child: Text('Huruf tidak ditemukan.')),
         ),
       );
     }

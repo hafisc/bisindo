@@ -5,11 +5,22 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/constants/app_palette.dart';
 import '../../../../core/constants/app_strings.dart';
 
-/// Kartu "Tips Hari Ini" di bagian bawah Beranda.
+/// Kartu "Tips Hari Ini" di bagian bawah Beranda. Isinya berganti setiap
+/// hari dari [AppStrings.homeTips]; panah hanya tampil bila [onTap] diisi.
 class HomeTipsCard extends StatelessWidget {
   final VoidCallback? onTap;
 
-  const HomeTipsCard({super.key, this.onTap});
+  /// Tanggal penentu tips. Kosong berarti hari ini (diisi saat pengujian).
+  final DateTime? date;
+
+  const HomeTipsCard({super.key, this.onTap, this.date});
+
+  /// Tips untuk [date]: sama sepanjang hari, berganti keesokan harinya.
+  static String tipFor(DateTime date) {
+    final day = DateTime.utc(date.year, date.month, date.day);
+    final dayNumber = day.millisecondsSinceEpoch ~/ Duration.millisecondsPerDay;
+    return AppStrings.homeTips[dayNumber % AppStrings.homeTips.length];
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -61,7 +72,7 @@ class HomeTipsCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      AppStrings.homeTipsBody,
+                      tipFor(date ?? DateTime.now()),
                       style: GoogleFonts.poppins(
                         fontSize: 12,
                         height: 1.65,
@@ -71,11 +82,12 @@ class HomeTipsCard extends StatelessWidget {
                   ],
                 ),
               ),
-              const Icon(
-                Icons.chevron_right_rounded,
-                size: 24,
-                color: AppPalette.amberDark,
-              ),
+              if (onTap != null)
+                const Icon(
+                  Icons.chevron_right_rounded,
+                  size: 24,
+                  color: AppPalette.amberDark,
+                ),
             ],
           ),
         ),

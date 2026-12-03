@@ -11,6 +11,7 @@ import '../../domain/models/dictionary_item.dart';
 import '../../domain/models/letter_pose.dart';
 import '../providers/dictionary_provider.dart';
 import '../providers/favorites_provider.dart';
+import '../widgets/gesture_thumbnail.dart';
 import '../widgets/hand_pose_view.dart';
 
 class DictionaryDetailPage extends ConsumerStatefulWidget {
@@ -83,11 +84,13 @@ class _DictionaryDetailPageState extends ConsumerState<DictionaryDetailPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _IllustrationBox(
+                title: item.title,
                 isLetter: isLetter,
                 pose: pose,
                 isLoading: posesAsync?.isLoading ?? false,
               ),
-              if (pose != null) ...[
+              if (pose != null &&
+                  GestureThumbnail.photoFor(item.title) == null) ...[
                 const SizedBox(height: 10),
                 _IllustrationCaption(pose: pose),
               ],
@@ -191,11 +194,13 @@ class _DictionaryDetailPageState extends ConsumerState<DictionaryDetailPage> {
 }
 
 class _IllustrationBox extends StatelessWidget {
+  final String title;
   final bool isLetter;
   final LetterPose? pose;
   final bool isLoading;
 
   const _IllustrationBox({
+    required this.title,
     required this.isLetter,
     required this.pose,
     required this.isLoading,
@@ -203,8 +208,14 @@ class _IllustrationBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final photo = isLetter ? GestureThumbnail.photoFor(title) : null;
     final Widget content;
-    if (pose != null) {
+    if (photo != null) {
+      content = Padding(
+        padding: const EdgeInsets.all(16),
+        child: Image.asset(photo, fit: BoxFit.contain),
+      );
+    } else if (pose != null) {
       content = HandPoseView(pose: pose!);
     } else if (isLoading) {
       content = const Center(child: CircularProgressIndicator());
@@ -222,8 +233,9 @@ class _IllustrationBox extends StatelessWidget {
       width: double.infinity,
       height: 260,
       decoration: BoxDecoration(
-        color: AppPalette.gray100,
+        color: photo != null ? AppPalette.white : AppPalette.gray100,
         borderRadius: BorderRadius.circular(24),
+        border: photo != null ? Border.all(color: AppPalette.gray200) : null,
       ),
       child: content,
     );

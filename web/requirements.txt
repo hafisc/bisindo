@@ -6,9 +6,11 @@ python-dotenv>=1.0
 # saat DATABASE_URL tidak diisi.
 psycopg2-binary>=2.9
 numpy>=1.24
-# Model SVM dimuat dari artefak joblib. Versi dipin karena SVC(probability=True)
-# dihapus pada scikit-learn 1.11, sedangkan artefak ml/models memakainya.
-scikit-learn>=1.4,<1.11
+# Model SVM dimuat dari artefak joblib, yang hanya aman dibaca dengan versi
+# scikit-learn yang sama persis dengan saat training. Artefak ml/models dibuat
+# dengan 1.7.2. Bila model dilatih ulang dengan versi lain, ubah angka ini dan
+# ml/requirements.txt bersamaan.
+scikit-learn==1.7.2
 joblib>=1.3
 # Memeriksa tanda tangan Firebase ID token (lihat app/api/identity.py).
 PyJWT[crypto]>=2.8

@@ -297,3 +297,41 @@ def test_entri_kata_muncul_di_log_admin(app, client):
 
         # Entri kata tidak masuk peringkat huruf.
         assert queries.get_top_letters() == []
+
+
+def test_entri_huruf_masuk_peringkat_huruf_admin(app, client):
+    from app.admin import queries
+
+    make_user(app)
+    for title in ("a", "A", "B"):
+        response = client.post(
+            "/api/history", json=payload(title=title, type="Huruf"), headers=headers()
+        )
+        assert response.status_code == 201
+        assert response.get_json()["letter"] == title.upper()
+
+    with app.app_context():
+        top = queries.get_top_letters()
+        assert [(row["letter"], row["total"]) for row in top] == [("A", 2), ("B", 1)]
+        assert queries.get_available_letters() == ["A", "B"]
+
+
+def test_riwayat_huruf_lama_diisi_saat_skema_diperbarui(app):
+    from app.schema import ensure_schema
+
+    user_id = make_user(app)
+    with app.app_context():
+        db.session.add_all(
+            [
+                DetectionLog(user_id=user_id, title="c", type="Huruf", confidence=0.9),
+                DetectionLog(user_id=user_id, title="Halo", type="Kata", confidence=0.9),
+                DetectionLog(user_id=user_id, title="AB", type="Huruf", confidence=0.9),
+            ]
+        )
+        db.session.commit()
+
+        ensure_schema()
+        ensure_schema()  # aman dipanggil berulang
+
+        letters = {log.title: log.letter for log in DetectionLog.query.all()}
+        assert letters == {"c": "C", "Halo": None, "AB": None}

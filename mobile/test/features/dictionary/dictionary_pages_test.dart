@@ -10,7 +10,6 @@ import 'package:bisindo_translator/features/dictionary/presentation/pages/favori
 import 'package:bisindo_translator/features/dictionary/presentation/providers/dictionary_provider.dart';
 import 'package:bisindo_translator/features/dictionary/presentation/providers/favorites_provider.dart';
 import 'package:bisindo_translator/features/dictionary/presentation/widgets/dictionary_card.dart';
-import 'package:bisindo_translator/features/dictionary/presentation/widgets/hand_pose_view.dart';
 import 'package:bisindo_translator/features/home/presentation/pages/home_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -107,7 +106,16 @@ void main() {
     ) async {
       await _pump(tester, const DictionaryDetailPage(id: 'letter_V'));
 
-      expect(find.byType(HandPoseView), findsOneWidget);
+      expect(
+        find.byWidgetPredicate(
+          (w) =>
+              w is Image &&
+              w.image is AssetImage &&
+              (w.image as AssetImage).assetName ==
+                  'assets/images/alphabet/v.png',
+        ),
+        findsOneWidget,
+      );
       expect(find.text('Peragakan dengan satu tangan.'), findsOneWidget);
       expect(
         find.textContaining('Telunjuk dan jari tengah lurus'),
@@ -180,12 +188,19 @@ void main() {
     expect(find.text('Kamus BISINDO'), findsOneWidget);
     expect(find.text('Huruf A-Z'), findsOneWidget);
     expect(find.text('A'), findsOneWidget);
+    expect(find.text('Lihat Semua'), findsNothing);
+    expect(find.byType(ChoiceChip), findsNothing);
 
     await tester.enterText(find.byType(TextField), 'V');
     await tester.pumpAndSettle();
 
     expect(find.text('Hasil Pencarian (1)'), findsOneWidget);
     expect(find.widgetWithText(DictionaryCard, 'V'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'maaf');
+    await tester.pumpAndSettle();
+    expect(find.text('Hasil Pencarian (0)'), findsOneWidget);
+    expect(find.text('Huruf tidak ditemukan.'), findsOneWidget);
   });
 
   test('sapaan Beranda memakai nama depan pengguna', () {

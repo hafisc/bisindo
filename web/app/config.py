@@ -49,7 +49,7 @@ class Config:
     # Verifikasi Firebase ID token untuk /api/history dan /api/profile.
     # Di server publik nyalakan REQUIRE_FIREBASE_AUTH=1 agar header X-User-Id
     # yang tidak bisa diverifikasi ditolak.
-    FIREBASE_PROJECT_ID = os.environ.get("FIREBASE_PROJECT_ID", "bisindo-translator-5b185")
+    FIREBASE_PROJECT_ID = os.environ.get("FIREBASE_PROJECT_ID", "bisindo-translator-e87d1")
     REQUIRE_FIREBASE_AUTH = os.environ.get("REQUIRE_FIREBASE_AUTH", "0") in ("1", "true", "True")
 
     # Content-Security-Policy untuk semua respons. Script hanya dari server
