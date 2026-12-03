@@ -1,6 +1,9 @@
 <div align="center">
 
-<img src="mobile/assets/images/bisindo-logo.webp" alt="BISINDO Translator" width="320">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="mobile/assets/images/logo-dark.png">
+  <img src="mobile/assets/images/bisindo-logo.webp" alt="BISINDO Translator" width="320">
+</picture>
 
 <h3>Penerjemah Bahasa Isyarat Indonesia secara real-time lewat kamera HP</h3>
 
