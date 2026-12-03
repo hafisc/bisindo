@@ -63,3 +63,7 @@ Thumbs.db
 /docs/
 mobile/android/build/reports/
 *.hprof
+
+# ── Desain ────────────────────────────────────────────────────────────────────
+# Mockup dan logo mentah disimpan lokal saja, tidak ikut repo.
+design/
