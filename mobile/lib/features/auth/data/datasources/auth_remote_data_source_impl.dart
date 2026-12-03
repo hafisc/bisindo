@@ -11,7 +11,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   /// Wajib diberikan agar Google Play Services di Android mengembalikan `idToken`
   /// yang dibutuhkan oleh Firebase Authentication.
   static const String defaultServerClientId =
-      '345785652894-fci445o76jv5u4a41ql8kqnlr15i8ml9.apps.googleusercontent.com';
+      '1011051043038-3dl28242cu3sunqs45ikijnn4u777h1b.apps.googleusercontent.com';
 
   final FirebaseAuth _auth;
   final GoogleSignIn _googleSignIn;
@@ -109,25 +109,38 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     return UserModel.fromFirebaseUser(user);
   }
 
+  /// Akun yang sedang login bila emailnya sama, supaya halaman verifikasi
+  /// tidak perlu login ulang setiap kali memeriksa status. Bila belum ada,
+  /// login dengan email dan password. [signedInHere] bernilai true bila sesi
+  /// dibuat oleh pemanggilan ini.
+  Future<({User user, bool signedInHere})> _sessionFor(
+    String email,
+    String password,
+  ) async {
+    final current = _auth.currentUser;
+    final target = email.trim().toLowerCase();
+    if (current != null && (current.email ?? '').toLowerCase() == target) {
+      return (user: current, signedInHere: false);
+    }
+    final credential = await _auth.signInWithEmailAndPassword(
+      email: email.trim(),
+      password: password,
+    );
+    return (user: credential.user!, signedInHere: true);
+  }
+
   @override
   Future<void> sendVerificationEmail({
     required String email,
     required String password,
   }) async {
-    final credential = await _auth.signInWithEmailAndPassword(
-      email: email.trim(),
-      password: password,
-    );
-
-    final user = credential.user!;
-    await user.reload();
+    final session = await _sessionFor(email, password);
+    await session.user.reload();
 
     if (!_auth.currentUser!.emailVerified) {
-      await user.sendEmailVerification();
-      debugPrint('[AUTH DATA] Verification email resent to ${user.email}');
+      await _auth.currentUser!.sendEmailVerification();
+      debugPrint('[AUTH DATA] Verification email resent to $email');
     }
-
-    await _auth.signOut();
   }
 
   @override
@@ -136,19 +149,12 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     required String password,
   }) async {
     try {
-      final credential = await _auth.signInWithEmailAndPassword(
-        email: email.trim(),
-        password: password,
-      );
-      final user = credential.user!;
-      await user.reload();
-
-      final verified = _auth.currentUser!.emailVerified;
-      if (!verified) {
-        await _auth.signOut();
-      }
-
-      return verified;
+      final session = await _sessionFor(email, password);
+      await session.user.reload();
+      // Sesi dibiarkan aktif walau belum terverifikasi: halaman verifikasi
+      // memeriksa ulang berkala, dan begitu terverifikasi pengguna langsung
+      // masuk tanpa mengetik password lagi.
+      return _auth.currentUser?.emailVerified ?? false;
     } catch (_) {
       return false;
     }

@@ -23,7 +23,7 @@ services:
       - key: SECRET_KEY
         generateValue: true
       - key: FIREBASE_PROJECT_ID
-        value: bisindo-translator-5b185
+        value: bisindo-translator-e87d1
       # Server publik hanya menerima request yang membawa Firebase ID token.
       - key: REQUIRE_FIREBASE_AUTH
         value: "1"

@@ -1,18 +1,21 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../../../core/constants/app_palette.dart';
 import '../../../../core/router/app_router.dart';
 import '../providers/auth_provider.dart';
-import '../widgets/auth_primary_button.dart';
 
-/// Page yang ditampilkan setelah user register dengan email/password.
-/// User harus membuka email dan klik link verifikasi, lalu tekan tombol
-/// "Sudah Verifikasi" di halaman ini.
-class EmailVerificationPage extends StatefulWidget {
+/// Halaman setelah daftar dengan email/password.
+///
+/// Pengguna cukup membuka email dan mengklik link verifikasi. Halaman ini
+/// memeriksa statusnya sendiri setiap beberapa detik dan setiap kali aplikasi
+/// kembali dibuka, lalu langsung masuk ke Beranda begitu email terverifikasi.
+class EmailVerificationPage extends ConsumerStatefulWidget {
   final String email;
   final String password;
 
@@ -23,301 +26,265 @@ class EmailVerificationPage extends StatefulWidget {
   });
 
   @override
-  State<EmailVerificationPage> createState() => _EmailVerificationPageState();
+  ConsumerState<EmailVerificationPage> createState() =>
+      _EmailVerificationPageState();
 }
 
-class _EmailVerificationPageState extends State<EmailVerificationPage> {
+class _EmailVerificationPageState extends ConsumerState<EmailVerificationPage>
+    with WidgetsBindingObserver {
+  static const _emailChannel = MethodChannel('com.bisindo/email');
+  static const _pollInterval = Duration(seconds: 4);
+
+  Timer? _pollTimer;
   Timer? _cooldownTimer;
-  int _cooldownSeconds = 0;
+  int _cooldownSeconds = 60;
+  bool _leaving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    // Email pertama baru saja dikirim saat daftar, jadi tombol kirim ulang
+    // langsung ditahan 60 detik.
+    _startCooldown();
+    Future.microtask(() {
+      ref.read(emailVerificationProvider.notifier).reset();
+      _check();
+    });
+    _pollTimer = Timer.periodic(_pollInterval, (_) => _check());
+  }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _pollTimer?.cancel();
     _cooldownTimer?.cancel();
     super.dispose();
   }
 
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Kembali dari aplikasi email: periksa saat itu juga.
+    if (state == AppLifecycleState.resumed) _check();
+  }
+
+  Future<void> _check() async {
+    if (_leaving || !mounted) return;
+    final verified = await ref
+        .read(emailVerificationProvider.notifier)
+        .checkSilently(email: widget.email, password: widget.password);
+    if (!verified || _leaving || !mounted) return;
+
+    _leaving = true;
+    _pollTimer?.cancel();
+    HapticFeedback.lightImpact();
+    // Beri waktu sebentar supaya tanda centang sempat terlihat.
+    await Future<void>.delayed(const Duration(milliseconds: 1100));
+    if (mounted) context.go(AppRoutes.home);
+  }
+
   void _startCooldown() {
-    setState(() => _cooldownSeconds = 60);
     _cooldownTimer?.cancel();
+    _cooldownSeconds = 60;
+    if (mounted) setState(() {});
     _cooldownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (_cooldownSeconds <= 1) {
-        timer.cancel();
-        setState(() => _cooldownSeconds = 0);
-      } else {
-        setState(() => _cooldownSeconds--);
-      }
+      if (!mounted) return timer.cancel();
+      setState(() => _cooldownSeconds--);
+      if (_cooldownSeconds <= 0) timer.cancel();
     });
+  }
+
+  Future<void> _resend() async {
+    await ref
+        .read(emailVerificationProvider.notifier)
+        .resendEmail(email: widget.email, password: widget.password);
+    _startCooldown();
+  }
+
+  Future<void> _openEmailApp() async {
+    bool opened = false;
+    try {
+      opened = await _emailChannel.invokeMethod<bool>('openEmailApp') ?? false;
+    } on PlatformException {
+      opened = false;
+    } on MissingPluginException {
+      opened = false;
+    }
+    if (!opened && mounted) {
+      _snack('Aplikasi email tidak ditemukan. Buka email lewat browser.',
+          AppPalette.gray800);
+    }
+  }
+
+  void _snack(String text, Color color) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(text, style: GoogleFonts.poppins(fontSize: 13)),
+          backgroundColor: color,
+          behavior: SnackBarBehavior.floating,
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        ),
+      );
   }
 
   @override
   Widget build(BuildContext context) {
-    return Consumer(
-      builder: (context, ref, _) {
-        final verifyState = ref.watch(emailVerificationProvider);
+    final state = ref.watch(emailVerificationProvider);
 
-        ref.listen<EmailVerificationState>(emailVerificationProvider,
-            (prev, next) {
-          if (next.isVerified) {
-            // Email verified! Navigate to login
-            ScaffoldMessenger.of(context)
-              ..hideCurrentSnackBar()
-              ..showSnackBar(
-                SnackBar(
-                  content: Text(
-                    'Email berhasil diverifikasi! Silakan masuk.',
-                    style: GoogleFonts.poppins(fontSize: 13),
-                  ),
-                  backgroundColor: const Color(0xFF22C55E),
-                  behavior: SnackBarBehavior.floating,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                ),
-              );
-            context.go(AppRoutes.login);
-          }
+    ref.listen<EmailVerificationState>(emailVerificationProvider, (prev, next) {
+      if (next.message == null || next.isVerified) return;
+      final sent = next.message!.contains('dikirim');
+      _snack(next.message!, sent ? AppPalette.teal : AppPalette.coral);
+    });
 
-          if (next.message != null && !next.isVerified) {
-            ScaffoldMessenger.of(context)
-              ..hideCurrentSnackBar()
-              ..showSnackBar(
-                SnackBar(
-                  content: Text(
-                    next.message!,
-                    style: GoogleFonts.poppins(fontSize: 13),
-                  ),
-                  backgroundColor: next.isSending
-                      ? const Color(0xFF22C55E)
-                      : const Color(0xFFF59E0B),
-                  behavior: SnackBarBehavior.floating,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                ),
-              );
-          }
-        });
+    final body = GoogleFonts.poppins(
+      fontSize: 15,
+      height: 1.6,
+      color: AppPalette.gray600,
+    );
+    final link = GoogleFonts.poppins(
+      fontSize: 14,
+      fontWeight: FontWeight.w600,
+      color: AppPalette.primary,
+    );
+    final canResend =
+        _cooldownSeconds <= 0 && !state.isSending && !state.isVerified;
 
-        return Scaffold(
-          backgroundColor: Colors.white,
-          body: Stack(
+    return Scaffold(
+      backgroundColor: AppPalette.white,
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(28, 4, 28, 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // ── Dekorasi blob
-              Positioned(
-                right: -60,
-                top: -60,
-                child: Container(
-                  width: 180,
-                  height: 180,
-                  decoration: const BoxDecoration(
-                    color: Color(0xFFEFF6FF),
-                    shape: BoxShape.circle,
+              Transform.translate(
+                offset: const Offset(-12, 0),
+                child: IconButton(
+                  onPressed: () => context.go(AppRoutes.login),
+                  icon: const Icon(Icons.arrow_back_rounded),
+                  color: AppPalette.darkBlue,
+                  tooltip: 'Kembali ke halaman masuk',
+                ),
+              ),
+              const SizedBox(height: 40),
+              Text(
+                state.isVerified
+                    ? 'Email terverifikasi'
+                    : 'Link verifikasi\nsudah dikirim',
+                style: GoogleFonts.poppins(
+                  fontSize: 28,
+                  height: 1.2,
+                  fontWeight: FontWeight.w700,
+                  color: AppPalette.darkBlue,
+                  letterSpacing: -0.4,
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text('Kami mengirimkannya ke', style: body),
+              Text(
+                widget.email,
+                style: body.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: AppPalette.darkBlue,
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                state.isVerified
+                    ? 'Sebentar, kamu sedang diarahkan ke Beranda.'
+                    : 'Buka email tersebut dan klik link di dalamnya. '
+                        'Setelah itu kamu langsung masuk, tidak perlu '
+                        'kembali menekan apa pun.',
+                style: body,
+              ),
+              const SizedBox(height: 28),
+              Row(
+                children: [
+                  SizedBox(
+                    width: 14,
+                    height: 14,
+                    child: state.isVerified
+                        ? const Icon(Icons.check_rounded,
+                            size: 16, color: AppPalette.success)
+                        : const CircularProgressIndicator(
+                            strokeWidth: 1.8,
+                            color: AppPalette.gray400,
+                          ),
+                  ),
+                  const SizedBox(width: 10),
+                  Text(
+                    state.isVerified ? 'Berhasil' : 'Menunggu verifikasi',
+                    style: GoogleFonts.poppins(
+                      fontSize: 13,
+                      color: state.isVerified
+                          ? AppPalette.success
+                          : AppPalette.gray400,
+                    ),
+                  ),
+                ],
+              ),
+              const Spacer(),
+              SizedBox(
+                width: double.infinity,
+                height: 52,
+                child: FilledButton(
+                  onPressed: state.isVerified ? null : _openEmailApp,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppPalette.primary,
+                    disabledBackgroundColor: AppPalette.gray200,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  child: Text(
+                    'Buka email',
+                    style: GoogleFonts.poppins(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
               ),
-              Positioned(
-                left: -40,
-                bottom: -40,
-                child: Container(
-                  width: 140,
-                  height: 140,
-                  decoration: const BoxDecoration(
-                    color: Color(0xFFDBEAFE),
-                    shape: BoxShape.circle,
-                  ),
+              const SizedBox(height: 20),
+              Text(
+                'Tidak ada di kotak masuk? Cek folder Spam.',
+                style: GoogleFonts.poppins(
+                  fontSize: 13,
+                  color: AppPalette.gray400,
                 ),
               ),
-
-              SafeArea(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 24),
-                  child: Column(
-                    children: [
-                      const SizedBox(height: 40),
-
-                      // ── Icon envelope
-                      Container(
-                        width: 100,
-                        height: 100,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFEFF6FF),
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: const Color(0xFFDBEAFE),
-                            width: 2,
-                          ),
-                        ),
-                        child: const Icon(
-                          Icons.mark_email_unread_outlined,
-                          size: 48,
-                          color: Color(0xFF2563EB),
-                        ),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  GestureDetector(
+                    onTap: canResend ? _resend : null,
+                    child: Text(
+                      state.isSending
+                          ? 'Mengirim…'
+                          : _cooldownSeconds > 0
+                              ? 'Kirim ulang dalam ${_cooldownSeconds}s'
+                              : 'Kirim ulang',
+                      style: link.copyWith(
+                        color:
+                            canResend ? AppPalette.primary : AppPalette.gray400,
                       ),
-
-                      const SizedBox(height: 32),
-
-                      Text(
-                        'Verifikasi Email',
-                        style: GoogleFonts.poppins(
-                          fontSize: 24,
-                          fontWeight: FontWeight.w700,
-                          color: const Color(0xFF0F172A),
-                        ),
-                      ),
-
-                      const SizedBox(height: 12),
-
-                      Text(
-                        'Kami telah mengirimkan link verifikasi ke:',
-                        textAlign: TextAlign.center,
-                        style: GoogleFonts.poppins(
-                          fontSize: 14,
-                          color: const Color(0xFF64748B),
-                          height: 1.5,
-                        ),
-                      ),
-
-                      const SizedBox(height: 8),
-
-                      // ── Email address chip
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 10,
-                        ),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFF1F5F9),
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: const Color(0xFFE2E8F0)),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(
-                              Icons.mail_outline_rounded,
-                              size: 18,
-                              color: Color(0xFF2563EB),
-                            ),
-                            const SizedBox(width: 8),
-                            Flexible(
-                              child: Text(
-                                widget.email,
-                                style: GoogleFonts.poppins(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w600,
-                                  color: const Color(0xFF0F172A),
-                                ),
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-
-                      const SizedBox(height: 16),
-
-                      Text(
-                        'Silakan buka email dan klik link verifikasi, '
-                        'lalu tekan tombol di bawah.',
-                        textAlign: TextAlign.center,
-                        style: GoogleFonts.poppins(
-                          fontSize: 13,
-                          color: const Color(0xFF64748B),
-                          height: 1.5,
-                        ),
-                      ),
-
-                      const SizedBox(height: 32),
-
-                      // ── Tombol "Sudah Verifikasi"
-                      AuthPrimaryButton(
-                        label: 'Sudah Verifikasi',
-                        isLoading: verifyState.isChecking,
-                        onPressed: () async {
-                          final notifier = ref.read(
-                            emailVerificationProvider.notifier,
-                          );
-                          await notifier.checkVerification(
-                            email: widget.email,
-                            password: widget.password,
-                          );
-                        },
-                      ),
-
-                      const SizedBox(height: 16),
-
-                      // ── Kirim ulang email
-                      SizedBox(
-                        width: double.infinity,
-                        height: 54,
-                        child: OutlinedButton(
-                          onPressed: (_cooldownSeconds > 0 ||
-                                  verifyState.isSending)
-                              ? null
-                              : () async {
-                                  final notifier = ref.read(
-                                    emailVerificationProvider.notifier,
-                                  );
-                                  await notifier.resendEmail(
-                                    email: widget.email,
-                                    password: widget.password,
-                                  );
-                                  _startCooldown();
-                                },
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: const Color(0xFF2563EB),
-                            side: const BorderSide(
-                              color: Color(0xFFE2E8F0),
-                              width: 1.5,
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                          ),
-                          child: verifyState.isSending
-                              ? const SizedBox(
-                                  width: 22,
-                                  height: 22,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2.5,
-                                  ),
-                                )
-                              : Text(
-                                  _cooldownSeconds > 0
-                                      ? 'Kirim Ulang ($_cooldownSeconds s)'
-                                      : 'Kirim Ulang Email',
-                                  style: GoogleFonts.poppins(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                        ),
-                      ),
-
-                      const Spacer(),
-
-                      // ── Kembali ke login
-                      TextButton(
-                        onPressed: () => context.go(AppRoutes.login),
-                        child: Text(
-                          'Kembali ke halaman masuk',
-                          style: GoogleFonts.poppins(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w500,
-                            color: const Color(0xFF64748B),
-                          ),
-                        ),
-                      ),
-
-                      const SizedBox(height: 24),
-                    ],
+                    ),
                   ),
-                ),
+                  const SizedBox(width: 20),
+                  GestureDetector(
+                    onTap: () => context.go(AppRoutes.register),
+                    child: Text('Ganti email', style: link),
+                  ),
+                ],
               ),
             ],
           ),
-        );
-      },
+        ),
+      ),
     );
   }
 }
