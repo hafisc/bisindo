@@ -180,6 +180,6 @@ docker run -p 8000:8000 bisindo-api
 
 Filesystem container dihapus setiap kali redeploy, jadi siapkan:
 
-1. **`DATABASE_URL`** yang mengarah ke Postgres. Awalan `postgres://` otomatis diubah menjadi `postgresql://`. Tanpa variabel ini, riwayat ikut hilang setiap redeploy.
+1. **`DATABASE_URL`** yang mengarah ke Postgres. Awalan `postgres://` atau `postgresql://` otomatis diarahkan ke driver psycopg 3 (`postgresql+psycopg://`). Tanpa variabel ini, riwayat ikut hilang setiap redeploy.
 2. **Volume persisten** untuk `INSTANCE_DIR`, atau pasang volume ke `/app/web/instance`, supaya dataset dan model hasil unggahan tidak hilang.
 3. **Nilai acak** untuk `SECRET_KEY` dan `ADMIN_PASSWORD`, serta `REQUIRE_FIREBASE_AUTH=1`.
