@@ -1,9 +1,6 @@
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="design/logo-dark.png">
-  <img src="design/logo-light.png" alt="BISINDO Translator" width="320">
-</picture>
+<img src="mobile/assets/images/bisindo-logo.webp" alt="BISINDO Translator" width="320">
 
 <h3>Penerjemah Bahasa Isyarat Indonesia secara real-time lewat kamera HP</h3>
 
@@ -15,7 +12,7 @@
 
 Project Based Learning Semester 5, Kelompok 1
 
-[Fitur](#fitur) &nbsp;·&nbsp; [Cara Kerja](#cara-kerja) &nbsp;·&nbsp; [Menjalankan](#menjalankan) &nbsp;·&nbsp; [Dokumentasi](#dokumentasi) &nbsp;·&nbsp; [Tim](#tim)
+[Fitur](#fitur) &nbsp;·&nbsp; [Cara Kerja](#cara-kerja) &nbsp;·&nbsp; [Coba Langsung](#coba-langsung) &nbsp;·&nbsp; [Menjalankan](#menjalankan) &nbsp;·&nbsp; [Dokumentasi](#dokumentasi) &nbsp;·&nbsp; [Tim](#tim)
 
 <br>
 </div>
@@ -30,10 +27,11 @@ Banyak orang ingin berkomunikasi dengan teman tuli tetapi belum menguasai bahasa
 | :--- | :--- |
 | **Scan real-time** | Mengenali huruf A-Z dari kamera, lalu menampilkan dan membacakannya |
 | **Mode Belajar** | Latihan memperagakan huruf acak dengan skor |
-| **Kamus** | Ilustrasi huruf A-Z yang diambil dari peragaan asli di dataset |
+| **Kamus** | Gambar bentuk tangan huruf A-Z BISINDO beserta cara memperagakannya |
 | **Favorit** | Menyimpan huruf yang sering dilatih |
 | **Riwayat** | Hasil terjemahan tersimpan per akun dan tersinkron ke server |
-| **Akun** | Login email atau Google, verifikasi email, edit profil dan foto |
+| **Beranda** | Pintasan ke semua fitur dan tips harian yang berganti setiap hari |
+| **Akun** | Login email atau Google, verifikasi email otomatis, edit profil dan foto |
 | **Panel Admin** | Web untuk mengelola pengguna, log deteksi, dataset, dan versi model |
 
 ## Cara Kerja
@@ -51,9 +49,19 @@ HP hanya mengirim koordinat titik tangan, bukan gambar kamera. Server menormalka
 | Bagian | Teknologi |
 | :--- | :--- |
 | Mobile | Flutter, Riverpod, GoRouter, MediaPipe Hand Landmarker, SQLite |
-| Backend | Flask, SQLAlchemy, Gunicorn, Docker |
+| Backend | Flask, SQLAlchemy, PostgreSQL, Gunicorn, Docker, Railway |
 | Machine Learning | Python, scikit-learn, MediaPipe, pandas |
 | Layanan | Firebase Auth dan Firestore |
+
+## Coba Langsung
+
+| | Alamat |
+| :--- | :--- |
+| Server API | [bisindo-translator.up.railway.app/api/status](https://bisindo-translator.up.railway.app/api/status) |
+| Panel admin | [bisindo-translator.up.railway.app/admin](https://bisindo-translator.up.railway.app/admin) |
+| APK Android | Halaman [Releases](https://github.com/hafisc/bisindo/releases) |
+
+APK release sudah diarahkan ke server di atas, jadi bisa langsung dipasang di HP tanpa menjalankan server sendiri. Alamat server tetap bisa diganti lewat ikon gerigi di layar Scan.
 
 ## Menjalankan
 
@@ -70,12 +78,17 @@ python run.py
 
 ```bash
 flutter pub get
-dart run build_runner build --delete-conflicting-outputs
 adb reverse tcp:5000 tcp:5000
 flutter run
 ```
 
-Pengaturan lain seperti koneksi lewat WiFi, build APK release, dan deploy server ada di [Dokumentasi](#dokumentasi).
+Untuk build APK yang langsung terhubung ke server online:
+
+```bash
+flutter build apk --release --dart-define=API_BASE_URL=https://bisindo-translator.up.railway.app
+```
+
+Pengaturan lain seperti koneksi lewat WiFi dan deploy server ada di [Dokumentasi](#dokumentasi).
 
 ## Struktur Repositori
 
@@ -83,8 +96,7 @@ Pengaturan lain seperti koneksi lewat WiFi, build APK release, dan deploy server
 bisindo/
 ├── mobile/   Aplikasi Flutter
 ├── web/      Server Flask: REST API dan panel admin
-├── ml/       Dataset, training, dan evaluasi model
-└── design/   Mockup tampilan dan logo
+└── ml/       Dataset, training, dan evaluasi model
 ```
 
 ## Dokumentasi
@@ -92,10 +104,10 @@ bisindo/
 | Dokumen | Isi |
 | :--- | :--- |
 | [mobile/README.md](mobile/README.md) | Struktur kode, alamat server, Firestore, build APK release |
-| [web/README.md](web/README.md) | Daftar endpoint API, panel admin, variabel lingkungan, deploy |
+| [web/README.md](web/README.md) | Daftar endpoint API, panel admin, variabel lingkungan, deploy ke Railway |
 | [ml/README.md](ml/README.md) | Dataset, pipeline training, hasil evaluasi model |
 
-Pengujian otomatis: 85 test mobile (`flutter test`), 151 test web (`pytest`), dan 27 test ML.
+Pengujian otomatis: 139 test mobile (`flutter test`), 199 test web (`pytest`), dan 27 test ML.
 
 ## Tim
 

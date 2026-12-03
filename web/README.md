@@ -117,6 +117,31 @@ Setelah training selesai, unggah `svm_rbf_bisindo.joblib` di halaman Model, lalu
 
 ## Deploy
 
+### Railway (dipakai saat ini)
+
+Server produksi berjalan di `https://bisindo-translator.up.railway.app`. Railway membangun image dari `Dockerfile` di akar repo dan deploy ulang otomatis setiap ada push ke `main`.
+
+1. Di [Railway](https://railway.com/new), pilih **Deploy from GitHub repo**, lalu pilih repo ini. Biarkan *Root Directory* kosong.
+2. Tambahkan database: **+ Create**, **Database**, **PostgreSQL**.
+3. Di service web, buka **Variables**, lalu **Raw Editor**, dan isi:
+
+   ```
+   DATABASE_URL=${{Postgres.DATABASE_URL}}
+   SECRET_KEY=<teks acak panjang>
+   ADMIN_USERNAME=admin
+   ADMIN_PASSWORD=<password kuat>
+   SESSION_COOKIE_SECURE=1
+   REQUIRE_FIREBASE_AUTH=1
+   INSTANCE_DIR=/data
+   ```
+
+4. Klik kanan service web, pilih **Attach Volume**, dengan mount path `/data`, supaya dataset dan model yang diunggah lewat panel admin tidak hilang saat redeploy.
+5. Di **Settings**, **Networking**, klik **Generate Domain** dengan port **8080**, yaitu port yang diberikan Railway lewat `$PORT`.
+6. Di **Settings**, **Source**, pastikan **Auto deploy** aktif.
+7. Buka `https://<domain>/api/status`. Jawaban `"model_loaded": true` berarti server siap.
+
+Bila deploy gagal, buka **Deployments**, lalu **View logs**, tab **Deploy Logs**. Tombol **Restart** hanya menjalankan ulang commit yang sama; untuk memakai commit terbaru, push ke `main`.
+
 ### PythonAnywhere (gratis, tanpa kartu)
 
 Akun gratis PythonAnywhere tidak meminta kartu dan server tidak tertidur. Database memakai SQLite di akun itu, karena akun gratis tidak bisa terhubung ke Postgres luar. Model dibuat dengan scikit-learn 1.7.2 (dikunci di `requirements.txt`), jadi pasang dependensi di virtualenv sendiri, jangan memakai versi bawaan PythonAnywhere.
