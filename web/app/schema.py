@@ -125,6 +125,19 @@ def _make_letter_nullable(inspector, tables: set[str]) -> None:
     db.session.execute(text("PRAGMA foreign_keys=ON"))
 
 
+def _backfill_history_letters() -> None:
+    """Isi kolom `letter` untuk riwayat 'Huruf' lama yang dikirim lewat
+    /api/history sebelum kolom itu diisi otomatis. Aman dipanggil berulang."""
+    db.session.execute(
+        text(
+            "UPDATE detection_logs SET letter = UPPER(title) "
+            "WHERE letter IS NULL AND type = 'Huruf' AND LENGTH(title) = 1 "
+            "AND UPPER(title) BETWEEN 'A' AND 'Z'"
+        )
+    )
+    db.session.commit()
+
+
 def ensure_schema() -> None:
     """Pastikan database memakai skema terbaru. Aman dipanggil berulang."""
     inspector = inspect(db.engine)
@@ -135,3 +148,6 @@ def ensure_schema() -> None:
     # Inspector perlu dibuat ulang setelah ALTER TABLE.
     inspector = inspect(db.engine)
     _make_letter_nullable(inspector, tables)
+
+    if "detection_logs" in tables:
+        _backfill_history_letters()

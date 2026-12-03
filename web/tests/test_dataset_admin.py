@@ -155,6 +155,21 @@ def test_unggah_dataset_kolom_kurang_ditolak(app, client):
         assert db.session.query(DatasetSnapshot).count() == 0
 
 
+def test_unggah_dataset_nilai_bukan_angka_ditolak(app, client):
+    login(client)
+    content = build_csv([("A", "a1.jpg"), ("B", "b1.jpg")]).decode("utf-8")
+    lines = content.splitlines()
+    cells = lines[2].split(",")
+    cells[5] = "abc"
+    lines[2] = ",".join(cells)
+    content = "\n".join(lines) + "\n"
+    html = upload(client, content.encode("utf-8")).get_data(as_text=True)
+
+    assert "Baris 3" in html and "bukan angka" in html
+    with app.app_context():
+        assert db.session.query(DatasetSnapshot).count() == 0
+
+
 def test_unggah_dataset_tanpa_baris_ditolak(app, client):
     login(client)
     content = build_csv([])

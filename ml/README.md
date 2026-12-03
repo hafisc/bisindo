@@ -442,10 +442,15 @@ probabilities = model.predict_proba(features)  # features berbentuk (n, 127)
 
 ## Catatan versi
 
-`SVC(probability=True)` sudah deprecated di scikit-learn 1.9 dan dihapus pada
-1.11. Karena itu versi dipin ke `>=1.4,<1.11`. Bila nanti naik ke 1.11 atau
-lebih baru, ganti dengan `CalibratedClassifierCV(SVC(), ensemble=False)` lalu
-latih ulang dan perbarui `metrics.json`.
+Artefak di `ml/models` dibuat dengan scikit-learn 1.7.2, jadi versi itu dikunci
+di `ml/requirements.txt` dan `web/requirements.txt`. Berkas joblib hanya aman
+dibaca dengan versi yang sama persis; versi lain memunculkan
+`InconsistentVersionWarning` dan hasilnya tidak dijamin. Bila naik versi, latih
+ulang model, perbarui `metrics.json`, lalu ubah angka di kedua berkas itu
+bersamaan.
+
+`SVC(probability=True)` deprecated sejak 1.9 dan dihapus pada 1.11. Bila naik ke
+1.11 atau lebih baru, ganti dengan `CalibratedClassifierCV(SVC(), ensemble=False)`.
 
 ## Catatan riwayat
 

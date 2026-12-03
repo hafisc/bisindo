@@ -3,9 +3,9 @@ numpy>=1.26.0
 pandas>=2.0.0
 
 # Model dan data
-# Pin di bawah 1.11 karena SVC(probability=True) dihapus pada versi tersebut.
-# Versi inilah yang mereproduksi akurasi 96,36% pada ml/models/metrics.json.
-scikit-learn>=1.4,<1.11
+# Dikunci sama persis dengan web/requirements.txt: artefak ml/models dibuat
+# dengan 1.7.2, dan joblib hanya aman dibaca dengan versi yang sama.
+scikit-learn==1.7.2
 joblib>=1.3.0
 
 # Ekstraksi landmark (dipakai bila mengolah gambar mentah menjadi CSV)

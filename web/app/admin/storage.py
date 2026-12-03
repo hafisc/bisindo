@@ -17,6 +17,7 @@ Berkas disimpan di ``web/instance/`` sehingga tidak masuk git.
 from __future__ import annotations
 
 import csv
+import math
 import hashlib
 import json
 import re
@@ -88,6 +89,23 @@ def save_upload(file_storage, target_dir: Path, stored_name: str, allowed: set[s
     return destination
 
 
+def _check_feature_values(row: dict, line: int) -> None:
+    """Pastikan ke-127 nilai fitur pada satu baris berupa angka berhingga,
+    supaya dataset yang rusak tidak lolos lalu menggagalkan training."""
+    for column in FEATURE_COLUMNS:
+        raw = (row.get(column) or "").strip()
+        try:
+            value = float(raw)
+        except ValueError:
+            value = math.nan
+        if not math.isfinite(value):
+            shown = raw if raw else "kosong"
+            raise UploadError(
+                f"Baris {line}, kolom '{column}': nilai '{shown[:20]}' bukan angka. "
+                "Semua kolom fitur harus berisi angka."
+            )
+
+
 def analyze_dataset_csv(path: Path) -> dict:
     """Validasi CSV landmark dan hitung statistiknya.
 
@@ -116,10 +134,11 @@ def analyze_dataset_csv(path: Path) -> dict:
         filenames: dict[str, set[str]] = {}
         rows = 0
 
-        for row in reader:
+        for line, row in enumerate(reader, start=2):
             label = (row.get("label") or "").strip().upper()
             if not label:
                 continue
+            _check_feature_values(row, line)
             rows += 1
             distribution[label] = distribution.get(label, 0) + 1
 
