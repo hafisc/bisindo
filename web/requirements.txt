@@ -2,9 +2,10 @@ Flask>=3.0,<4.0
 Flask-SQLAlchemy>=3.1,<4.0
 flask-cors>=4.0
 python-dotenv>=1.0
-# Driver Postgres untuk deployment cloud (DATABASE_URL). SQLite tetap dipakai
-# saat DATABASE_URL tidak diisi.
-psycopg2-binary>=2.9
+# Driver Postgres (psycopg 3) untuk deployment cloud (DATABASE_URL). SQLite
+# tetap dipakai saat DATABASE_URL tidak diisi. config.py mengarahkan URL ke
+# dialek postgresql+psycopg supaya cocok dengan driver ini.
+psycopg[binary]>=3.1
 numpy>=1.24
 # Model SVM dimuat dari artefak joblib, yang hanya aman dibaca dengan versi
 # scikit-learn yang sama persis dengan saat training. Artefak ml/models dibuat

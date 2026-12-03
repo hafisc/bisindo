@@ -12,17 +12,22 @@ INSTANCE_DIR = Path(os.environ.get("INSTANCE_DIR") or (BASE_DIR / "instance"))
 def _database_uri() -> str:
     """URI database, dengan dukungan Postgres untuk deployment cloud.
 
-    Sebagian penyedia cloud memberi ``postgres://``, sedangkan SQLAlchemy 2
-    hanya menerima ``postgresql://``. Nilai itu dinormalkan di sini supaya
-    pengguna tidak perlu mengubahnya sendiri.
+    Penyedia cloud (Railway, Render, Heroku) memberi ``postgres://`` atau
+    ``postgresql://`` tanpa nama driver. SQLAlchemy 2 menolak ``postgres://``,
+    dan driver bawaan untuk ``postgresql://`` berbeda antarversi (psycopg2 di
+    2.0, psycopg 3 di 2.1). Karena itu URL dinormalkan ke
+    ``postgresql+psycopg://``, sesuai driver di requirements.txt. URL yang
+    sudah menyebut driver sendiri dibiarkan apa adanya.
     """
     url = (os.environ.get("DATABASE_URL") or "").strip()
 
     if not url:
         return f"sqlite:///{(INSTANCE_DIR / 'bisindo.db').as_posix()}"
 
-    if url.startswith("postgres://"):
-        url = "postgresql://" + url[len("postgres://") :]
+    for prefix in ("postgres://", "postgresql://"):
+        if url.startswith(prefix):
+            url = "postgresql+psycopg://" + url[len(prefix) :]
+            break
 
     return url
 
