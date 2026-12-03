@@ -48,17 +48,28 @@ class MainWrapperPage extends StatelessWidget {
     final selectedIndex = _calculateSelectedIndex(context);
 
     return Scaffold(
-      // extendBody membuat Scaffold mengisi MediaQuery.padding.bottom dengan
-      // tinggi BottomAppBar yang sebenarnya, bukan angka tebakan. SafeArea
-      // memakainya supaya konten tidak tertutup bar di semua mode navigasi.
-      body: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.only(bottom: 32),
-          child: child,
-        ),
+      // Keyboard tidak mengangkat kerangka ini, jadi bar bawah dan tombol scan
+      // tetap di tempatnya (tertutup keyboard) dan tidak melayang di atas isi.
+      // Tiap halaman di dalamnya punya Scaffold sendiri yang menyesuaikan diri
+      // dengan keyboard, sehingga kolom pencarian tetap terlihat.
+      resizeToAvoidBottomInset: false,
+      // extendBody membuat isi halaman mengalir sampai ke belakang bar, jadi
+      // lekukan notch memperlihatkan isi halaman, bukan kotak kosong. Scaffold
+      // mengisi MediaQuery.padding.bottom dengan tinggi bar yang sebenarnya;
+      // ditambah 32 untuk FAB yang menonjol 28. Tiap halaman memakai nilai ini
+      // sebagai padding bawah daftarnya agar item terakhir tidak tertutup bar.
+      body: Builder(
+        builder: (context) {
+          final mq = MediaQuery.of(context);
+          return MediaQuery(
+            data: mq.copyWith(
+              padding: mq.padding.copyWith(bottom: mq.padding.bottom + 32),
+            ),
+            child: child,
+          );
+        },
       ),
-      extendBody: true, // Allows body background to flow under the notch
+      extendBody: true,
       floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
       floatingActionButton: Container(
         decoration: BoxDecoration(
@@ -81,12 +92,12 @@ class MainWrapperPage extends StatelessWidget {
             children: [
               Icon(
                 Icons.crop_free_rounded, // Camera/scan box
-                color: Colors.white,
+                color: AppPalette.white,
                 size: 30,
               ),
               Icon(
                 Icons.back_hand_rounded, // Small hand inside
-                color: Colors.white,
+                color: AppPalette.white,
                 size: 14,
               ),
             ],
@@ -96,7 +107,7 @@ class MainWrapperPage extends StatelessWidget {
       bottomNavigationBar: BottomAppBar(
         color: AppPalette.white,
         elevation: 0, // We'll rely on the crisp border instead of unreliable shadow
-        surfaceTintColor: Colors.transparent,
+        surfaceTintColor: AppPalette.transparent,
         padding: EdgeInsets.zero,
         shape: const CircularNotchedRectangle(),
         notchMargin: 8,
@@ -194,7 +205,7 @@ class _NotchBorderPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = const Color(0xFFE2E8F0) // Subtle gray border (AppPalette.gray200)
+      ..color = AppPalette.gray200 // Subtle gray border
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.0;
 

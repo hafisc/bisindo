@@ -1,41 +1,41 @@
 {
   "project_info": {
-    "project_number": "1011051043038",
-    "project_id": "bisindo-translator-e87d1",
-    "storage_bucket": "bisindo-translator-e87d1.firebasestorage.app"
+    "project_number": "YOUR_PROJECT_NUMBER",
+    "project_id": "YOUR_PROJECT_ID",
+    "storage_bucket": "YOUR_PROJECT_ID.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:1011051043038:android:0ead04b40d8747d2464a4f",
+        "mobilesdk_app_id": "1:YOUR_PROJECT_NUMBER:android:YOUR_APP_ID",
         "android_client_info": {
           "package_name": "com.bisindo.bisindo_translator"
         }
       },
       "oauth_client": [
         {
-          "client_id": "1011051043038-ubfva9tm31iv1fjlh9thmnu1trrbegka.apps.googleusercontent.com",
+          "client_id": "YOUR_ANDROID_CLIENT_ID.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
             "package_name": "com.bisindo.bisindo_translator",
-            "certificate_hash": "f8ab60420a6c6b72546a1a92a0a6d428350819f9"
+            "certificate_hash": "YOUR_SHA1_CERTIFICATE_HASH"
           }
         },
         {
-          "client_id": "1011051043038-3dl28242cu3sunqs45ikijnn4u777h1b.apps.googleusercontent.com",
+          "client_id": "YOUR_WEB_CLIENT_ID.apps.googleusercontent.com",
           "client_type": 3
         }
       ],
       "api_key": [
         {
-          "current_key": "AIzaSyAwt0PeQvsXwBFz7t_97A5xuSXLvzis_Ls"
+          "current_key": "YOUR_FIREBASE_ANDROID_API_KEY"
         }
       ],
       "services": {
         "appinvite_service": {
           "other_platform_oauth_client": [
             {
-              "client_id": "1011051043038-3dl28242cu3sunqs45ikijnn4u777h1b.apps.googleusercontent.com",
+              "client_id": "YOUR_WEB_CLIENT_ID.apps.googleusercontent.com",
               "client_type": 3
             }
           ]

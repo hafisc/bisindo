@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/constants/app_palette.dart';
 import '../../data/repositories/letter_pose_repository.dart';
 import 'hand_pose_view.dart';
 
-/// Ilustrasi kecil sebuah gesture. Huruf A–Z memakai foto tangan dari
-/// `assets/images/alphabet/`, huruf tanpa foto memakai kerangka tangan dari
-/// dataset, kata memakai ikon. Latar ditentukan pemanggil
-/// (lihat [GestureThumbnail.backgroundFor]).
+/// Ilustrasi kecil sebuah gesture. Huruf A–Z memakai gambar abjad BISINDO dari
+/// `assets/images/alphabet/`, huruf tanpa gambar memakai kerangka tangan dari
+/// dataset. Latar ditentukan pemanggil (lihat [GestureThumbnail.backgroundFor]).
 class GestureThumbnail extends ConsumerWidget {
   final String title;
   final bool isLetter;
@@ -23,11 +23,11 @@ class GestureThumbnail extends ConsumerWidget {
   });
 
   /// Warna latar yang dipakai Kamus: putih untuk huruf (menyatu dengan latar
-  /// foto), biru muda untuk kata.
+  /// gambar abjad), biru muda untuk lainnya.
   static Color backgroundFor({required bool isLetter}) =>
-      isLetter ? Colors.white : const Color(0xFFE8F4FD);
+      isLetter ? AppPalette.white : AppPalette.skySoft;
 
-  /// Path foto abjad untuk satu huruf A–Z, atau null bila bukan huruf tunggal.
+  /// Path gambar abjad untuk satu huruf A–Z, atau null bila bukan huruf tunggal.
   static String? photoFor(String title) {
     final letter = title.trim().toUpperCase();
     if (letter.length != 1) return null;
@@ -61,7 +61,7 @@ class GestureThumbnail extends ConsumerWidget {
       child: Icon(
         isLetter ? Icons.back_hand : Icons.sign_language,
         size: iconSize,
-        color: isLetter ? Colors.orange[300] : Colors.blue[300],
+        color: isLetter ? AppPalette.orangeLight : AppPalette.blue300,
       ),
     );
   }

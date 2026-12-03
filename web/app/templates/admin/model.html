@@ -169,7 +169,7 @@
                 <button type="submit" class="btn ghost small inline">Aktifkan</button>
               </form>
               <form method="post" action="{{ url_for('admin.model_delete', version_id=item.id) }}"
-                    onsubmit="return confirm('Hapus versi model #{{ item.id }}? Berkasnya ikut terhapus.');">
+                    data-confirm="Hapus versi model #{{ item.id }}? Berkasnya ikut terhapus.">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <button type="submit" class="btn ghost small inline danger">Hapus</button>
               </form>

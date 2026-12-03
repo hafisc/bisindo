@@ -1,4 +1,4 @@
-from flask import jsonify, request
+from flask import current_app, jsonify, request
 
 from ..extensions import db
 from ..models import DetectionLog
@@ -59,8 +59,11 @@ def predict():
         variants = preprocess_landmarks_variants(payload)
     except ValueError as val_err:
         return jsonify({"error": f"Validasi data landmark gagal: {str(val_err)}"}), 400
-    except Exception as e:
-        return jsonify({"error": f"Terjadi kesalahan saat memproses data: {str(e)}"}), 400
+    except Exception:
+        # Detail galat hanya dicatat di log server, tidak dikirim ke klien,
+        # supaya struktur internal aplikasi tidak bocor (OWASP A05).
+        current_app.logger.exception("Gagal memproses landmark /api/predict")
+        return jsonify({"error": "Terjadi kesalahan saat memproses data landmark."}), 400
 
     result, err = predict_variants(variants)
     if err:
