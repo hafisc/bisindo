@@ -56,7 +56,7 @@ Hasil terakhir (30 November 2026):
   30 November 2026). **Baru:** salinannya disimpan di
   `firebase/firestore.rules` agar tercatat di git, ditambah aturan eksplisit
   yang menolak koleksi lain (Firestore juga menolaknya secara bawaan).
-- Hapus akun dan ganti password meminta autentikasi ulang (reauthenticate).
+- Ganti password meminta password lama (reauthenticate). Akun Google yang membuat password diverifikasi ulang lewat Google bila sesinya sudah lama.
 
 ### M4 Insufficient Input/Output Validation
 

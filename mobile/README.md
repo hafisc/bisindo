@@ -25,7 +25,7 @@ lib/
     ├── learn/         Mode Belajar
     ├── dictionary/    Kamus, ilustrasi pose, favorit
     ├── history/       Riwayat deteksi
-    └── profile/       Profil, avatar, ganti password, hapus akun
+    └── profile/       Profil, avatar, ganti/buat password
 ```
 
 Isi tiap fitur dibagi ke tiga lapisan: `data/` untuk sumber data dan repository, `domain/` untuk model dan use case, serta `presentation/` untuk halaman, widget, dan provider Riverpod. Fitur yang sederhana, seperti `home/`, cukup memakai `presentation/` saja. Susunan folder di `test/` mengikuti susunan yang sama.

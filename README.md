@@ -28,14 +28,34 @@ Banyak orang ingin berkomunikasi dengan teman tuli tetapi belum menguasai bahasa
 
 | Fitur | Fungsi |
 | :--- | :--- |
-| **Scan real-time** | Mengenali huruf A-Z dari kamera, lalu menampilkan dan membacakannya |
+| **Scan real-time** | Mengenali huruf A-Z dari kamera, lalu menampilkan dan membacakannya. Saran kata muncul saat mengeja (mis. T-E-R → TERIMA KASIH) |
 | **Mode Belajar** | Latihan memperagakan huruf acak dengan skor |
 | **Kamus** | Gambar bentuk tangan huruf A-Z BISINDO beserta cara memperagakannya |
 | **Favorit** | Menyimpan huruf yang sering dilatih |
 | **Riwayat** | Hasil terjemahan tersimpan per akun dan tersinkron ke server |
 | **Beranda** | Pintasan ke semua fitur dan tips harian yang berganti setiap hari |
-| **Akun** | Login email atau Google, verifikasi email otomatis, edit profil dan foto |
+| **Akun** | Login email atau Google, verifikasi email otomatis, edit profil dan foto, ganti password (akun Google bisa membuat password) |
 | **Panel Admin** | Web untuk mengelola pengguna, log deteksi, dataset, dan versi model |
+
+## Tampilan Aplikasi
+
+<table>
+  <tr>
+    <td align="center"><img src="mobile/docs/screenshots/onboarding-1.webp" width="240" alt="Onboarding 1"><br><sub><b>Onboarding 1</b></sub></td>
+    <td align="center"><img src="mobile/docs/screenshots/onboarding-2.webp" width="240" alt="Onboarding 2"><br><sub><b>Onboarding 2</b></sub></td>
+    <td align="center"><img src="mobile/docs/screenshots/onboarding-3.webp" width="240" alt="Onboarding 3"><br><sub><b>Onboarding 3</b></sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="mobile/docs/screenshots/login.webp" width="240" alt="Masuk"><br><sub><b>Masuk</b></sub></td>
+    <td align="center"><img src="mobile/docs/screenshots/beranda.webp" width="240" alt="Beranda"><br><sub><b>Beranda</b></sub></td>
+    <td align="center"><img src="mobile/docs/screenshots/kamus.webp" width="240" alt="Kamus BISINDO"><br><sub><b>Kamus BISINDO</b></sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="mobile/docs/screenshots/kamus-detail.webp" width="240" alt="Detail Huruf"><br><sub><b>Detail Huruf</b></sub></td>
+    <td align="center"><img src="mobile/docs/screenshots/riwayat.webp" width="240" alt="Riwayat"><br><sub><b>Riwayat</b></sub></td>
+    <td align="center"><img src="mobile/docs/screenshots/profil.webp" width="240" alt="Profil"><br><sub><b>Profil</b></sub></td>
+  </tr>
+</table>
 
 ## Cara Kerja
 
