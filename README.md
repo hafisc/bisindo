@@ -64,31 +64,30 @@ HP hanya mengirim koordinat titik tangan, bukan gambar kamera. Server menormalka
 | Panel admin | [bisindo-translator.up.railway.app/admin](https://bisindo-translator.up.railway.app/admin) |
 | APK Android | Halaman [Releases](https://github.com/hafisc/bisindo/releases) |
 
-APK release sudah diarahkan ke server di atas, jadi bisa langsung dipasang di HP tanpa menjalankan server sendiri. Alamat server tetap bisa diganti lewat ikon gerigi di layar Scan.
+Aplikasi langsung terhubung ke server di atas, jadi APK bisa dipasang dan dipakai tanpa mengatur apa pun dan tanpa menjalankan server sendiri.
 
 ## Menjalankan
 
 Butuh Flutter 3.32 atau lebih baru, Python 3.10 atau lebih baru, dan HP Android asli. Emulator tidak bisa menjalankan MediaPipe.
 
-**1. Jalankan server** dari folder `web/`
+**Aplikasi** dijalankan dari folder `mobile/`, dengan HP tersambung lewat USB dan `google-services.json` sudah ada di `mobile/android/app/`. Aplikasi otomatis memakai server online.
+
+```bash
+flutter pub get
+flutter run                      # mode pengembangan
+flutter build apk --release      # APK untuk dibagikan
+```
+
+**Server lokal** (opsional, untuk mengembangkan backend) dijalankan dari folder `web/`, lalu aplikasi diarahkan ke laptop saat build:
 
 ```bash
 pip install -r requirements.txt
 python run.py
 ```
 
-**2. Jalankan aplikasi** dari folder `mobile/`, dengan HP tersambung lewat USB dan `google-services.json` sudah ada di `mobile/android/app/`
-
 ```bash
-flutter pub get
 adb reverse tcp:5000 tcp:5000
-flutter run
-```
-
-Untuk build APK yang langsung terhubung ke server online:
-
-```bash
-flutter build apk --release --dart-define=API_BASE_URL=https://bisindo-translator.up.railway.app
+flutter run --dart-define=API_BASE_URL=http://127.0.0.1:5000
 ```
 
 Pengaturan lain seperti koneksi lewat WiFi dan deploy server ada di [Dokumentasi](#dokumentasi).

@@ -32,15 +32,18 @@ Isi tiap fitur dibagi ke tiga lapisan: `data/` untuk sumber data dan repository,
 
 ## Alamat Server
 
-Alamat server tidak ditulis di dalam kode. Ada dua cara mengaturnya:
+Aplikasi selalu memakai server online `https://bisindo-translator.up.railway.app` (`lib/core/config/api_config.dart`). Pengguna tidak perlu dan tidak bisa mengubah alamat ini, sehingga layar Scan tidak punya pengaturan server.
 
-| Cara | Contoh |
+Untuk mengembangkan backend di laptop, ganti alamatnya saat build:
+
+| Koneksi | Perintah |
 | :--- | :--- |
-| Lewat kabel USB (bawaan `http://127.0.0.1:5000`) | `adb reverse tcp:5000 tcp:5000`. Ulangi setiap kabel dicabut atau HP di-reboot |
-| Saat build | `flutter run --dart-define=API_BASE_URL=http://192.168.1.10:5000` |
-| Saat aplikasi berjalan | Ikon gerigi di kanan atas layar Scan, lalu isi alamat yang dicetak `python web/run.py` |
+| Kabel USB | `adb reverse tcp:5000 tcp:5000`, lalu `flutter run --dart-define=API_BASE_URL=http://127.0.0.1:5000`. Ulangi `adb reverse` setiap kabel dicabut atau HP di-reboot |
+| WiFi yang sama | `flutter run --dart-define=API_BASE_URL=http://192.168.1.10:5000`, dengan IP yang dicetak `python web/run.py` |
 
-Semua build, termasuk release, mengizinkan HTTP polos lewat `android/app/src/main/res/xml/network_security_config.xml`, karena server demo berjalan di laptop tanpa HTTPS. Setelah server memakai HTTPS, ubah `cleartextTrafficPermitted` menjadi `false`.
+Alamat manual yang tersimpan dari versi lama (saat alamat masih diisi di layar Scan) dihapus otomatis saat aplikasi dibuka.
+
+Build mengizinkan HTTP polos lewat `android/app/src/main/res/xml/network_security_config.xml` supaya server lokal di laptop tetap bisa dipakai saat pengembangan. Server online sendiri memakai HTTPS.
 
 ## Firestore untuk Profil
 

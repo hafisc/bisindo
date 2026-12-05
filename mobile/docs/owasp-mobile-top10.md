@@ -60,8 +60,8 @@ Hasil terakhir (30 November 2026):
 
 ### M4 Insufficient Input/Output Validation
 
-- Alamat server yang diisi pengguna divalidasi (`ApiConfig.validate`): harus
-  `http` atau `https` dan punya host.
+- Alamat server ditetapkan saat build (`ApiConfig`), memakai HTTPS, dan tidak
+  bisa diubah pengguna.
 - Foto profil dibatasi maksimal 600 KB (`AvatarDataUri`). Data URI yang
   rusak saat dibaca tidak membuat aplikasi crash, tapi kembali ke avatar
   bawaan.
@@ -109,7 +109,7 @@ Bukti: `test/core/release_logging_test.dart`.
 
 ### M9 Insecure Data Storage
 
-- Data di perangkat: favorit kamus, alamat server, status onboarding
+- Data di perangkat: favorit kamus, status onboarding
   (SharedPreferences), dan riwayat terjemahan (SQLite). Tidak ada password
   atau token yang disimpan oleh kode aplikasi.
 - Sesi login dikelola SDK Firebase di penyimpanan privat aplikasi.
