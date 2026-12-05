@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/constants/app_palette.dart';
+import 'scan_round_icon_button.dart';
 
 /// Tombol untuk mengganti antara kamera depan dan belakang.
+///
+/// Memakai ikon kamera dengan dua panah melingkar, ikon yang lazim dipakai
+/// aplikasi kamera dan video call untuk fungsi yang sama.
 class CameraSwitchButton extends StatefulWidget {
   final bool isFrontCamera;
   final bool isSwitching;
@@ -34,33 +38,28 @@ class _CameraSwitchButtonState extends State<CameraSwitchButton> {
 
   @override
   Widget build(BuildContext context) {
-    final isEnabled = widget.isEnabled && !widget.isSwitching;
-    return Material(
-      color: AppPalette.scanControlOverlay,
-      shape: const CircleBorder(),
-      child: InkWell(
-        customBorder: const CircleBorder(),
-        onTap: isEnabled ? _handleTap : null,
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: widget.isSwitching
-              ? const SizedBox(
-                  width: 24,
-                  height: 24,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: AppPalette.white,
-                  ),
-                )
-              : Icon(
-                  widget.isFrontCamera
-                      ? Icons.camera_rear_rounded
-                      : Icons.camera_front_rounded,
-                  color: isEnabled ? AppPalette.white : AppPalette.white38,
-                  size: 24,
-                ),
+    if (widget.isSwitching) {
+      return Container(
+        width: 44,
+        height: 44,
+        padding: const EdgeInsets.all(12),
+        decoration: const BoxDecoration(
+          color: AppPalette.scanControlOverlay,
+          shape: BoxShape.circle,
         ),
-      ),
+        child: const CircularProgressIndicator(
+          strokeWidth: 2,
+          color: AppPalette.white,
+        ),
+      );
+    }
+
+    return ScanRoundIconButton(
+      icon: Icons.cameraswitch_rounded,
+      tooltip: widget.isFrontCamera
+          ? 'Ganti ke kamera belakang'
+          : 'Ganti ke kamera depan',
+      onPressed: widget.isEnabled ? _handleTap : null,
     );
   }
 }

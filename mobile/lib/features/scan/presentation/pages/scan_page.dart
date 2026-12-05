@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/constants/app_palette.dart';
 import '../../../../core/router/app_router.dart';
+import '../../domain/word_suggester.dart';
 import '../controllers/scan_controller.dart';
 import '../widgets/camera_switch_button.dart';
 import '../widgets/connection_status_indicator.dart';
@@ -13,44 +14,19 @@ import '../widgets/hand_landmarks_painter.dart';
 import '../widgets/scan_action_bar.dart';
 import '../widgets/scan_camera_view.dart';
 import '../widgets/scan_round_icon_button.dart';
-import '../widgets/server_settings_dialog.dart';
 
 /// Layar kamera penerjemah huruf BISINDO secara real-time.
 class ScanPage extends ConsumerWidget {
   const ScanPage({super.key});
 
-  Future<void> _openServerSettings(BuildContext context, WidgetRef ref) async {
-    final controller =
-        ref.read(scanControllerProvider(ScanMode.translate).notifier);
-    final currentUrl =
-        ref.read(scanControllerProvider(ScanMode.translate)).serverUrl;
-
-    final saved = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => ServerSettingsDialog(
-        currentUrl: currentUrl,
-        onSave: controller.setServerAddress,
-        onReset: controller.resetServerAddress,
-      ),
-    );
-
-    if (saved == true && context.mounted) {
-      final address =
-          ref.read(scanControllerProvider(ScanMode.translate)).serverAddress;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Alamat server dipakai: $address'),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-    }
-  }
+  static const _suggester = WordSuggester();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final scanState = ref.watch(scanControllerProvider(ScanMode.translate));
-    final scanController =
-        ref.read(scanControllerProvider(ScanMode.translate).notifier);
+    final scanController = ref.read(
+      scanControllerProvider(ScanMode.translate).notifier,
+    );
 
     return Scaffold(
       backgroundColor: AppPalette.black,
@@ -74,115 +50,124 @@ class ScanPage extends ConsumerWidget {
                 ),
               ),
             ),
-          if (scanState.cameraError == null)
-            Positioned(
-              right: 16,
-              top: 80,
-              child: SafeArea(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    ScanRoundIconButton(
-                      icon: scanState.showSkeleton
-                          ? Icons.visibility
-                          : Icons.visibility_off,
-                      tooltip: scanState.showSkeleton
-                          ? 'Sembunyikan skeleton'
-                          : 'Tampilkan skeleton',
-                      onPressed: scanController.toggleSkeleton,
-                    ),
-                    const SizedBox(height: 16),
-                    ScanRoundIconButton(
-                      icon: scanState.ttsEnabled
-                          ? Icons.volume_up
-                          : Icons.volume_off,
-                      tooltip: scanState.ttsEnabled
-                          ? 'Matikan suara'
-                          : 'Nyalakan suara',
-                      onPressed: scanController.toggleTts,
-                    ),
-                    if (scanState.hasMultipleCameras) ...[
-                      const SizedBox(height: 16),
-                      CameraSwitchButton(
-                        isFrontCamera: scanState.isFrontCamera,
-                        isSwitching: scanState.isSwitchingCamera,
-                        isEnabled:
-                            scanState.cameraController?.value.isInitialized ==
-                                true,
-                        onPressed: scanController.switchCamera,
+          Column(
+            children: [
+              SafeArea(
+                bottom: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      ScanRoundIconButton(
+                        icon: Icons.arrow_back_rounded,
+                        tooltip: 'Kembali',
+                        onPressed: () {
+                          if (context.canPop()) {
+                            context.pop();
+                          } else {
+                            context.go(AppRoutes.home);
+                          }
+                        },
                       ),
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Column(
+                            children: [
+                              if (scanState.cameraError == null)
+                                DetectionInfoOverlay(
+                                  letter: scanState.detectedLetter,
+                                  confidence: scanState.confidence,
+                                ),
+                              ConnectionStatusIndicator(
+                                status: scanState.predictionStatus,
+                                errorMessage: scanState.predictionError,
+                                onRetry: scanController.refreshServer,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      if (scanState.cameraError == null)
+                        _CameraControls(
+                          state: scanState,
+                          controller: scanController,
+                        )
+                      else
+                        const SizedBox(width: 44),
                     ],
-                  ],
+                  ),
                 ),
               ),
-            ),
-          SafeArea(
-            child: Column(
-              children: [
-                DetectionInfoOverlay(
-                  letter: scanState.detectedLetter,
-                  confidence: scanState.confidence,
-                ),
-                ConnectionStatusIndicator(
-                  status: scanState.predictionStatus,
-                  serverAddress: scanState.serverAddress,
-                  errorMessage: scanState.predictionError,
-                  onRetry: scanController.refreshServer,
-                ),
-                const Spacer(),
-                ScanActionBar(
-                  resultText: scanState.resultText,
-                  onSpacePressed: scanController.appendSpace,
-                  onBackspacePressed: scanController.removeLastCharacter,
-                  onResetPressed: scanController.resetResult,
-                  onSpeakPressed: scanController.speakSentence,
-                  onCopyPressed: () {
-                    Clipboard.setData(
-                      ClipboardData(text: scanState.resultText),
-                    );
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Hasil terjemahan disalin ke clipboard'),
-                        duration: Duration(seconds: 2),
-                        behavior: SnackBarBehavior.floating,
-                      ),
-                    );
-                  },
-                ),
-              ],
-            ),
-          ),
-          Positioned(
-            left: 16,
-            top: 16,
-            child: SafeArea(
-              child: ScanRoundIconButton(
-                icon: Icons.arrow_back,
-                tooltip: 'Kembali',
-                onPressed: () {
-                  if (context.canPop()) {
-                    context.pop();
-                  } else {
-                    context.go(AppRoutes.home);
-                  }
+              const Spacer(),
+              ScanActionBar(
+                resultText: scanState.resultText,
+                onSpacePressed: scanController.appendSpace,
+                onBackspacePressed: scanController.removeLastCharacter,
+                onResetPressed: scanController.resetResult,
+                onSpeakPressed: scanController.speakSentence,
+                suggestions: _suggester.suggest(scanState.resultText),
+                onSuggestionSelected: scanController.applySuggestion,
+                onCopyPressed: () {
+                  Clipboard.setData(ClipboardData(text: scanState.resultText));
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Teks disalin'),
+                      duration: Duration(seconds: 2),
+                      behavior: SnackBarBehavior.floating,
+                    ),
+                  );
                 },
               ),
-            ),
-          ),
-          Positioned(
-            right: 16,
-            top: 16,
-            child: SafeArea(
-              child: ScanRoundIconButton(
-                icon: Icons.settings,
-                tooltip: 'Alamat server',
-                onPressed: () => _openServerSettings(context, ref),
-              ),
-            ),
+            ],
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Tombol kamera di kanan atas, disusun tegak seperti aplikasi kamera pada
+/// umumnya: ganti kamera, titik tangan, lalu suara.
+class _CameraControls extends StatelessWidget {
+  final ScanState state;
+  final ScanController controller;
+
+  const _CameraControls({required this.state, required this.controller});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (state.hasMultipleCameras) ...[
+          CameraSwitchButton(
+            isFrontCamera: state.isFrontCamera,
+            isSwitching: state.isSwitchingCamera,
+            isEnabled: state.cameraController?.value.isInitialized == true,
+            onPressed: controller.switchCamera,
+          ),
+          const SizedBox(height: 12),
+        ],
+        ScanRoundIconButton(
+          icon: state.showSkeleton
+              ? Icons.back_hand_outlined
+              : Icons.do_not_touch_outlined,
+          tooltip: state.showSkeleton
+              ? 'Sembunyikan titik tangan'
+              : 'Tampilkan titik tangan',
+          onPressed: controller.toggleSkeleton,
+        ),
+        const SizedBox(height: 12),
+        ScanRoundIconButton(
+          icon: state.ttsEnabled
+              ? Icons.volume_up_outlined
+              : Icons.volume_off_outlined,
+          tooltip: state.ttsEnabled ? 'Matikan suara' : 'Nyalakan suara',
+          onPressed: controller.toggleTts,
+        ),
+      ],
     );
   }
 }

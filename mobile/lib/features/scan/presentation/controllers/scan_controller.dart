@@ -5,7 +5,6 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/config/api_config.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../history/domain/models/history_item.dart';
 import '../../../history/presentation/providers/history_provider.dart';
@@ -16,6 +15,7 @@ import '../../data/services/native_hand_landmarker_service.dart';
 import '../../data/services/prediction_api_client.dart';
 import '../../data/services/tts_service.dart';
 import '../../domain/prediction_stabilizer.dart';
+import '../../domain/word_suggester.dart';
 
 /// Jeda minimum antar permintaan prediksi.
 const Duration _predictInterval = Duration(milliseconds: 200);
@@ -66,8 +66,6 @@ class ScanState extends Equatable {
   final bool hasMultipleCameras;
   final bool isFrontCamera;
   final int cameraRevision;
-  final String serverAddress;
-  final String serverUrl;
   final RecognizedLetterEvent? lastRecognized;
 
   const ScanState({
@@ -85,17 +83,10 @@ class ScanState extends Equatable {
     this.hasMultipleCameras = false,
     this.isFrontCamera = false,
     this.cameraRevision = 0,
-    required this.serverAddress,
-    required this.serverUrl,
     this.lastRecognized,
   });
 
-  factory ScanState.initial() {
-    return ScanState(
-      serverAddress: ApiConfig.display(ApiConfig.baseUrl),
-      serverUrl: ApiConfig.baseUrl,
-    );
-  }
+  factory ScanState.initial() => const ScanState();
 
   ScanState copyWith({
     Object? cameraError = _unset,
@@ -112,8 +103,6 @@ class ScanState extends Equatable {
     bool? hasMultipleCameras,
     bool? isFrontCamera,
     int? cameraRevision,
-    String? serverAddress,
-    String? serverUrl,
     Object? lastRecognized = _unset,
   }) {
     return ScanState(
@@ -134,8 +123,6 @@ class ScanState extends Equatable {
       hasMultipleCameras: hasMultipleCameras ?? this.hasMultipleCameras,
       isFrontCamera: isFrontCamera ?? this.isFrontCamera,
       cameraRevision: cameraRevision ?? this.cameraRevision,
-      serverAddress: serverAddress ?? this.serverAddress,
-      serverUrl: serverUrl ?? this.serverUrl,
       lastRecognized: lastRecognized == _unset
           ? this.lastRecognized
           : lastRecognized as RecognizedLetterEvent?,
@@ -158,8 +145,6 @@ class ScanState extends Equatable {
         hasMultipleCameras,
         isFrontCamera,
         cameraRevision,
-        serverAddress,
-        serverUrl,
         lastRecognized,
       ];
 }
@@ -229,6 +214,7 @@ class ScanController extends AutoDisposeFamilyNotifier<ScanState, ScanMode>
   late PredictionApiClient _apiClient;
   late TtsService _ttsService;
   late PredictionStabilizer _stabilizer;
+  final WordSuggester _wordSuggester = const WordSuggester();
   late NativeHandLandmarkerService _landmarkerService;
   late DateTime Function() _now;
   late ScanHistoryWriter _historyWriter;
@@ -302,8 +288,6 @@ class ScanController extends AutoDisposeFamilyNotifier<ScanState, ScanMode>
       isSwitchingCamera: _cameraService.isSwitchingCamera,
       hasMultipleCameras: _cameraService.hasMultipleCameras,
       isFrontCamera: _cameraService.isFrontCamera,
-      serverAddress: ApiConfig.display(ApiConfig.baseUrl),
-      serverUrl: ApiConfig.baseUrl,
     );
   }
 
@@ -384,7 +368,7 @@ class ScanController extends AutoDisposeFamilyNotifier<ScanState, ScanMode>
       if (_isDisposed) return;
       state = state.copyWith(
         predictionStatus: PredictionStatus.error,
-        predictionError: 'Gagal memeriksa server: $error',
+        predictionError: 'Gagal terhubung ke layanan penerjemah. Coba lagi.',
       );
     } finally {
       _isCheckingServer = false;
@@ -393,37 +377,6 @@ class ScanController extends AutoDisposeFamilyNotifier<ScanState, ScanMode>
 
   /// Coba hubungi server lagi, dipakai tombol "Coba lagi".
   Future<void> refreshServer() => _checkServer();
-
-  /// Simpan alamat server baru lalu periksa koneksinya.
-  ///
-  /// Mengembalikan `null` bila berhasil, atau pesan galat bila alamat tidak
-  /// valid.
-  Future<String?> setServerAddress(String raw) async {
-    final validationError = ApiConfig.validate(raw);
-    if (validationError != null) return validationError;
-
-    await ApiConfig.save(raw);
-    if (_isDisposed) return null;
-    _stabilizer.reset();
-    _retryAfter = DateTime.fromMillisecondsSinceEpoch(0);
-    state = state.copyWith(
-      serverAddress: ApiConfig.display(ApiConfig.baseUrl),
-      serverUrl: ApiConfig.baseUrl,
-    );
-    unawaited(_checkServer());
-    return null;
-  }
-
-  Future<void> resetServerAddress() async {
-    await ApiConfig.reset();
-    if (_isDisposed) return;
-    _stabilizer.reset();
-    state = state.copyWith(
-      serverAddress: ApiConfig.display(ApiConfig.baseUrl),
-      serverUrl: ApiConfig.baseUrl,
-    );
-    unawaited(_checkServer());
-  }
 
   void toggleSkeleton() {
     state = state.copyWith(showSkeleton: !state.showSkeleton);
@@ -543,7 +496,7 @@ class ScanController extends AutoDisposeFamilyNotifier<ScanState, ScanMode>
       _retryAfter = _now().add(_retryInterval);
       state = state.copyWith(
         predictionStatus: PredictionStatus.error,
-        predictionError: 'Gagal memproses prediksi: $error',
+        predictionError: 'Gagal menerjemahkan isyarat. Coba lagi.',
       );
     } finally {
       _isPredicting = false;
@@ -581,6 +534,17 @@ class ScanController extends AutoDisposeFamilyNotifier<ScanState, ScanMode>
 
   void resetResult() {
     state = state.copyWith(resultText: '');
+  }
+
+  /// Ganti kata yang sedang dieja dengan [word] dari saran, lalu bacakan
+  /// kata itu bila suara aktif.
+  void applySuggestion(String word) {
+    state = state.copyWith(
+      resultText: _wordSuggester.apply(state.resultText, word),
+    );
+    if (state.ttsEnabled) {
+      unawaited(_ttsService.speak(word));
+    }
   }
 
   void speakSentence() {

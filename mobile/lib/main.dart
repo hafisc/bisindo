@@ -24,8 +24,9 @@ void main() async {
   // Initialize SharedPreferences
   final prefs = await SharedPreferences.getInstance();
 
-  // Muat alamat server yang tersimpan di perangkat (bisa diubah di layar Scan).
-  await ApiConfig.load();
+  // Aplikasi selalu memakai server online. Hapus alamat manual dari versi
+  // lama supaya tidak menimpa alamat itu.
+  await ApiConfig.clearLegacyOverride();
 
   // Initialize Firebase
   // ⚠️ Pastikan google-services.json sudah ada di android/app/

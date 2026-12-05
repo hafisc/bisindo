@@ -7,14 +7,16 @@ import '../models/prediction_result.dart';
 
 /// Client HTTP ke server prediksi BISINDO.
 ///
-/// Alamat server dibaca dari [ApiConfig] setiap kali request dibuat, sehingga
-/// pengguna bisa mengganti alamat di layar Scan tanpa build ulang aplikasi.
+/// Alamat server diambil dari [ApiConfig]. Pesan galat ditulis untuk
+/// pengguna biasa, tanpa alamat server atau istilah teknis.
 class PredictionApiClient {
   PredictionApiClient({Dio? dio, String? baseUrl})
       : _dio = dio ?? Dio(),
         _baseUrlOverride = baseUrl {
-    _dio.options.connectTimeout ??= const Duration(seconds: 3);
-    _dio.options.receiveTimeout ??= const Duration(seconds: 3);
+    // Server online diakses lewat jaringan seluler, jadi diberi waktu lebih
+    // longgar daripada server di laptop.
+    _dio.options.connectTimeout ??= const Duration(seconds: 8);
+    _dio.options.receiveTimeout ??= const Duration(seconds: 8);
   }
 
   final Dio _dio;
@@ -30,13 +32,13 @@ class PredictionApiClient {
     try {
       final response = await _dio.get<Map<String, dynamic>>(
         '$baseUrl/api/status',
-        options: Options(receiveTimeout: const Duration(seconds: 3)),
+        options: Options(receiveTimeout: const Duration(seconds: 8)),
       );
 
       final data = response.data ?? const <String, dynamic>{};
       if (data['model_loaded'] != true) {
         throw const PredictionException(
-          'Server hidup, tetapi model belum termuat. Hubungi pengelola server.',
+          'Layanan penerjemah sedang disiapkan. Coba lagi sebentar lagi.',
         );
       }
     } on DioException catch (error) {
@@ -63,8 +65,8 @@ class PredictionApiClient {
         },
         options: Options(
           contentType: Headers.jsonContentType,
-          sendTimeout: const Duration(seconds: 3),
-          receiveTimeout: const Duration(seconds: 3),
+          sendTimeout: const Duration(seconds: 5),
+          receiveTimeout: const Duration(seconds: 5),
         ),
       );
 
@@ -87,30 +89,27 @@ class PredictionApiClient {
       case DioExceptionType.connectionTimeout:
       case DioExceptionType.sendTimeout:
       case DioExceptionType.receiveTimeout:
-        return 'Server di $baseUrl tidak menjawab dalam 3 detik. Periksa alamat '
-            'server dan pastikan HP tersambung ke laptop.';
+        return 'Koneksi lambat. Periksa internet kamu lalu coba lagi.';
       case DioExceptionType.connectionError:
-        return 'Server tidak bisa dihubungi di $baseUrl. Lewat kabel USB, '
-            'jalankan "adb reverse tcp:5000 tcp:5000" lalu coba lagi. Lewat '
-            'WiFi, pastikan HP dan laptop satu jaringan dan alamatnya benar.';
+        return 'Tidak ada koneksi internet. Periksa jaringan kamu lalu coba lagi.';
       case DioExceptionType.badResponse:
         final status = error.response?.statusCode;
         final body = error.response?.data;
         if (body is Map && body['error'] is String) {
           return body['error'] as String;
         }
-        if (status == 404) {
-          return 'Endpoint tidak ditemukan. Pastikan alamat menunjuk ke server BISINDO.';
+        if (status != null && status >= 500) {
+          return 'Layanan penerjemah sedang bermasalah. Coba lagi nanti.';
         }
-        return 'Server menolak permintaan (HTTP $status).';
+        return 'Layanan penerjemah sedang tidak tersedia. Coba lagi nanti.';
       case DioExceptionType.cancel:
         return 'Permintaan dibatalkan.';
       case DioExceptionType.badCertificate:
-        return 'Sertifikat server tidak valid.';
+        return 'Koneksi ke layanan penerjemah tidak aman. Coba jaringan lain.';
       case DioExceptionType.transformTimeout:
-        return 'Server terlalu lambat mengirim data. Coba lagi.';
+        return 'Koneksi lambat. Coba lagi.';
       case DioExceptionType.unknown:
-        return 'Gagal menghubungi server: ${error.message ?? 'penyebab tidak diketahui'}.';
+        return 'Gagal terhubung ke layanan penerjemah. Coba lagi.';
     }
   }
 }

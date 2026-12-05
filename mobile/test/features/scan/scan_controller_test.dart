@@ -228,7 +228,6 @@ void main() {
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
-    await ApiConfig.reset();
 
     currentNow = DateTime(2026, 11, 26, 9, 0, 0);
     committedHistory = [];
@@ -280,25 +279,6 @@ void main() {
       expect(api.healthChecks, 1);
     });
 
-    test('setServerAddress memvalidasi, menyimpan, dan resetServerAddress mengembalikan default', () async {
-      final container = createContainer();
-      addTearDown(container.dispose);
-
-      final controller =
-          container.read(scanControllerProvider(ScanMode.translate).notifier);
-      expect(await controller.setServerAddress('   '), isNotNull);
-
-      expect(await controller.setServerAddress('192.168.1.10:5000'), isNull);
-      await _flushMicrotasks();
-      var state = container.read(scanControllerProvider(ScanMode.translate));
-      expect(state.serverAddress, '192.168.1.10:5000');
-      expect(state.serverUrl, 'http://192.168.1.10:5000');
-
-      await controller.resetServerAddress();
-      await _flushMicrotasks();
-      state = container.read(scanControllerProvider(ScanMode.translate));
-      expect(state.serverUrl, ApiConfig.buildTimeBaseUrl);
-    });
   });
 
   group('ScanController deteksi & stabilisasi', () {
@@ -448,6 +428,22 @@ void main() {
   });
 
   group('ScanController aksi teks & toggle', () {
+    test('applySuggestion melengkapi kata yang dieja dan membacakannya', () {
+      final container = createContainer();
+      addTearDown(container.dispose);
+
+      final controller =
+          container.read(scanControllerProvider(ScanMode.translate).notifier);
+
+      controller.setResultTextForTest('HALO TER');
+      controller.applySuggestion('TERIMA KASIH');
+      expect(
+        container.read(scanControllerProvider(ScanMode.translate)).resultText,
+        'HALO TERIMA KASIH ',
+      );
+      expect(tts.spoken, ['TERIMA KASIH']);
+    });
+
     test('appendSpace, removeLastCharacter, resetResult, speakSentence, dan toggle bekerja', () async {
       final container = createContainer();
       addTearDown(container.dispose);

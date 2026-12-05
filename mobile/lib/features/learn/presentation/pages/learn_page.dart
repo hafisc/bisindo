@@ -169,7 +169,6 @@ class _LearnPageState extends ConsumerState<LearnPage> {
                   const SizedBox(height: 8),
                   ConnectionStatusIndicator(
                     status: scanState.predictionStatus,
-                    serverAddress: scanState.serverAddress,
                     errorMessage: scanState.predictionError,
                     onRetry: scanController.refreshServer,
                   ),

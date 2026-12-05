@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:bisindo_translator/core/config/api_config.dart';
 
@@ -20,41 +21,31 @@ void main() {
       expect(ApiConfig.normalize('https://bisindo.example.com'), 'https://bisindo.example.com');
     });
 
-    test('nilai kosong kembali ke alamat bawaan', () {
-      expect(ApiConfig.normalize('   '), ApiConfig.buildTimeBaseUrl);
-    });
-  });
-
-  group('ApiConfig.validate', () {
-    test('menerima alamat IP dengan port', () {
-      expect(ApiConfig.validate('192.168.1.5:5000'), isNull);
-    });
-
-    test('menerima URL lengkap', () {
-      expect(ApiConfig.validate('https://bisindo.example.com'), isNull);
-    });
-
-    test('menolak teks kosong', () {
-      expect(ApiConfig.validate('   '), isNotNull);
-    });
-
-    test('menolak alamat tanpa host', () {
-      expect(ApiConfig.validate('http://'), isNotNull);
-    });
-  });
-
-  group('ApiConfig.display', () {
-    test('menghilangkan skema', () {
-      expect(ApiConfig.display('http://192.168.1.5:5000'), '192.168.1.5:5000');
+    test('nilai kosong kembali ke server produksi', () {
+      expect(ApiConfig.normalize('   '), ApiConfig.productionBaseUrl);
     });
   });
 
   group('alamat bawaan', () {
-    test('memakai alamat adb reverse, bukan alias emulator', () {
-      // 10.0.2.2 hanya ada di emulator, sedangkan kamera MediaPipe hanya bisa
-      // diuji di HP fisik. Alamat bawaan harus bisa dipakai lewat kabel USB.
-      expect(ApiConfig.buildTimeBaseUrl, 'http://127.0.0.1:5000');
-      expect(ApiConfig.buildTimeBaseUrl.contains('10.0.2.2'), isFalse);
+    test('langsung memakai server online, tanpa perlu diatur pengguna', () {
+      expect(ApiConfig.baseUrl, 'https://bisindo-translator.up.railway.app');
+      expect(ApiConfig.baseUrl.startsWith('https://'), isTrue);
+    });
+  });
+
+  group('ApiConfig.clearLegacyOverride', () {
+    test('menghapus alamat manual dari versi lama', () async {
+      SharedPreferences.setMockInitialValues({
+        'api_base_url': 'http://192.168.1.5:5000',
+        'lain': 'tetap',
+      });
+
+      await ApiConfig.clearLegacyOverride();
+
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.containsKey('api_base_url'), isFalse);
+      expect(prefs.getString('lain'), 'tetap');
+      expect(ApiConfig.baseUrl, ApiConfig.productionBaseUrl);
     });
   });
 }
