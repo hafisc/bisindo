@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -9,10 +10,8 @@ import '../../../auth/presentation/providers/auth_provider.dart';
 import '../providers/profile_provider.dart';
 import '../widgets/avatar_actions.dart';
 import '../widgets/change_password_dialog.dart';
-import '../widgets/delete_account_dialog.dart';
 import '../widgets/logout_dialog.dart';
 import '../widgets/profile_avatar.dart';
-import '../widgets/profile_info_tile.dart';
 
 const List<String> _bulan = <String>[
   'Januari',
@@ -29,11 +28,14 @@ const List<String> _bulan = <String>[
   'Desember',
 ];
 
-String _formatTanggal(DateTime? date) {
-  if (date == null) return 'Belum tercatat';
-  return '${date.day} ${_bulan[date.month - 1]} ${date.year}';
-}
+String _formatTanggal(DateTime date) =>
+    '${date.day} ${_bulan[date.month - 1]} ${date.year}';
 
+/// Halaman Profil.
+///
+/// Mengikuti gaya Beranda: latar abu muda, kartu putih bersudut lembut, dan
+/// ikon berwarna di dalam kotak. Identitas pengguna ada di kartu paling atas,
+/// lalu menu dikelompokkan menjadi Akun, Aplikasi, dan tombol keluar.
 class ProfilePage extends ConsumerWidget {
   const ProfilePage({super.key});
 
@@ -41,356 +43,381 @@ class ProfilePage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(profileNotifierProvider);
     final profile = state.profile;
-    final hasPassword = ref.watch(currentUserProvider)?.hasPassword ?? false;
+    final user = ref.watch(currentUserProvider);
+    final hasPassword = user?.hasPassword ?? false;
+    final isGoogleUser = user?.isGoogleUser ?? false;
 
-    return Scaffold(
-      backgroundColor: AppPalette.gray100,
-      appBar: AppBar(
-        backgroundColor: AppPalette.gray100,
-        elevation: 0,
-        surfaceTintColor: AppPalette.transparent,
-        centerTitle: false,
-        automaticallyImplyLeading: false,
-        title: Text(
-          'Profil',
-          style: GoogleFonts.poppins(
-            fontSize: 24,
-            fontWeight: FontWeight.w700,
-            color: AppPalette.darkBlue,
-          ),
-        ),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark.copyWith(
+        statusBarColor: AppPalette.transparent,
       ),
-      body: SafeArea(
-        bottom: false,
-        child: state.isLoading && profile.isEmpty
-            ? const Center(
-                child: CircularProgressIndicator(color: AppPalette.primary),
-              )
-            : SingleChildScrollView(
-                physics: const BouncingScrollPhysics(),
-                padding: EdgeInsets.fromLTRB(
-                  20,
-                  8,
-                  20,
-                  8 + MediaQuery.paddingOf(context).bottom,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // ── Avatar + Nama + Tombol Edit
-                    Row(
-                      children: [
-                        ProfileAvatar(
-                          avatarUrl: profile.avatarUrl,
-                          size: 100,
-                          isLoading: state.isUploadingAvatar,
-                          onTap: () => showAvatarPicker(context, ref),
-                          badge: const ProfileAvatarEditBadge(),
+      child: Scaffold(
+        backgroundColor: AppPalette.lightGray,
+        body: SafeArea(
+          bottom: false,
+          child: state.isLoading && profile.isEmpty
+              ? const Center(
+                  child: CircularProgressIndicator(color: AppPalette.primary),
+                )
+              : SingleChildScrollView(
+                  physics: const BouncingScrollPhysics(),
+                  padding: EdgeInsets.fromLTRB(
+                    20,
+                    8,
+                    20,
+                    24 + MediaQuery.paddingOf(context).bottom,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Profil',
+                        style: GoogleFonts.poppins(
+                          fontSize: 22,
+                          fontWeight: FontWeight.w700,
+                          color: AppPalette.darkBlue,
                         ),
-                        const SizedBox(width: 20),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                profile.displayName,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: GoogleFonts.poppins(
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppPalette.darkBlue,
-                                  height: 1.2,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                profile.email.isEmpty ? '-' : profile.email,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: GoogleFonts.poppins(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w500,
-                                  color: AppPalette.gray500,
-                                ),
-                              ),
-                              const SizedBox(height: 12),
-                              _EditProfileButton(
-                                onPressed: () =>
-                                    context.push(AppRoutes.editProfile),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-
-                    if (state.errorMessage != null) ...[
+                      ),
                       const SizedBox(height: 16),
-                      _ErrorBanner(message: state.errorMessage!),
-                    ],
-
-                    const SizedBox(height: 32),
-
-                    // ── Informasi Akun
-                    _SectionTitle(title: 'Informasi Akun'),
-                    const SizedBox(height: 12),
-                    Container(
-                      decoration: _cardDecoration,
-                      child: Column(
+                      _IdentityCard(
+                        name: profile.displayName,
+                        email: profile.email.isEmpty ? '-' : profile.email,
+                        avatarUrl: profile.avatarUrl,
+                        isUploadingAvatar: state.isUploadingAvatar,
+                        signInLabel:
+                            isGoogleUser ? 'Masuk dengan Google' : 'Masuk dengan email',
+                        joinedLabel: profile.joinedAt == null
+                            ? null
+                            : 'Bergabung ${_formatTanggal(profile.joinedAt!)}',
+                        onAvatarTap: () => showAvatarPicker(context, ref),
+                      ),
+                      if (state.errorMessage != null) ...[
+                        const SizedBox(height: 12),
+                        _ErrorBanner(message: state.errorMessage!),
+                      ],
+                      const SizedBox(height: 24),
+                      const _SectionLabel('Akun'),
+                      _MenuGroup(
                         children: [
-                          _InfoItem(
+                          _MenuRow(
                             icon: Icons.person_outline_rounded,
-                            title: 'Nama Lengkap',
-                            value: profile.displayName,
+                            tileColor: AppPalette.blueTile,
+                            iconColor: AppPalette.primary,
+                            title: 'Edit Profil',
+                            subtitle: 'Nama dan foto profil',
+                            onTap: () => context.push(AppRoutes.editProfile),
                           ),
-                          const _ItemDivider(),
-                          _InfoItem(
-                            icon: Icons.mail_outline_rounded,
-                            title: 'Email',
-                            value: profile.email.isEmpty ? '-' : profile.email,
-                          ),
-                          const _ItemDivider(),
-                          _InfoItem(
-                            icon: Icons.badge_outlined,
-                            title: 'NIM / Nomor Identitas',
-                            value: profile.displayStudentId,
-                          ),
-                          const _ItemDivider(),
-                          _InfoItem(
-                            icon: Icons.groups_outlined,
-                            title: 'Peran',
-                            value: profile.displayRole,
-                          ),
-                          const _ItemDivider(),
-                          _InfoItem(
-                            icon: Icons.calendar_today_outlined,
-                            title: 'Tanggal Bergabung',
-                            value: _formatTanggal(profile.joinedAt),
+                          _MenuRow(
+                            icon: Icons.lock_outline_rounded,
+                            tileColor: AppPalette.amberTile,
+                            iconColor: AppPalette.yellow,
+                            title: hasPassword ? 'Ganti Password' : 'Buat Password',
+                            subtitle: hasPassword
+                                ? 'Perbarui password akunmu'
+                                : 'Agar bisa masuk dengan email juga',
+                            onTap: () => ChangePasswordDialog.show(
+                              context,
+                              hasPassword: hasPassword,
+                            ),
                           ),
                         ],
                       ),
-                    ),
-
-                    const SizedBox(height: 28),
-
-                    // ── Keamanan Akun
-                    _SectionTitle(title: 'Keamanan Akun'),
-                    const SizedBox(height: 12),
-                    if (hasPassword)
-                      ProfileInfoTile(
-                        icon: Icons.lock_outline_rounded,
-                        title: 'Ganti Password',
-                        trailing: const Icon(
-                          Icons.chevron_right_rounded,
-                          color: AppPalette.gray400,
-                          size: 20,
-                        ),
-                        onTap: () => ChangePasswordDialog.show(context),
-                      ),
-                    ProfileInfoTile(
-                      icon: Icons.delete_forever_outlined,
-                      title: 'Hapus Akun',
-                      iconColor: AppPalette.coral,
-                      trailing: const Icon(
-                        Icons.chevron_right_rounded,
-                        color: AppPalette.gray400,
-                        size: 20,
-                      ),
-                      onTap: () => DeleteAccountDialog.show(context),
-                    ),
-
-                    const SizedBox(height: 28),
-
-                    // ── Pengaturan
-                    _SectionTitle(title: 'Pengaturan'),
-                    const SizedBox(height: 12),
-                    ProfileInfoTile(
-                      icon: Icons.notifications_none_rounded,
-                      title: 'Notifikasi',
-                      trailing: const Icon(
-                        Icons.chevron_right_rounded,
-                        color: AppPalette.gray400,
-                        size: 20,
-                      ),
-                      onTap: () => context.push(AppRoutes.notifications),
-                    ),
-
-                    const SizedBox(height: 28),
-
-                    // ── Logout
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton.icon(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor:
-                              AppPalette.coral.withValues(alpha: 0.08),
-                          foregroundColor: AppPalette.coral,
-                          elevation: 0,
-                          minimumSize: const Size(double.infinity, 52),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16),
-                            side: const BorderSide(
-                              color: AppPalette.redBorder,
-                              width: 1,
-                            ),
+                      const SizedBox(height: 20),
+                      const _SectionLabel('Aplikasi'),
+                      _MenuGroup(
+                        children: [
+                          _MenuRow(
+                            icon: Icons.notifications_none_rounded,
+                            tileColor: AppPalette.purpleSoft,
+                            iconColor: AppPalette.purple,
+                            title: 'Notifikasi',
+                            onTap: () => context.push(AppRoutes.notifications),
                           ),
-                        ),
-                        onPressed: () async {
-                          final bool confirmed =
-                              await LogoutDialog.show(context);
-                          if (!confirmed || !context.mounted) return;
-                          final ok = await ref
-                              .read(profileNotifierProvider.notifier)
-                              .logout();
-                          if (ok && context.mounted) {
-                            context.go(AppRoutes.login);
-                          }
-                        },
-                        icon: const Icon(
-                          Icons.logout_rounded,
-                          color: AppPalette.coral,
-                        ),
-                        label: Text(
-                          'Keluar dari Akun',
-                          style: GoogleFonts.poppins(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                            color: AppPalette.coral,
+                          _MenuRow(
+                            icon: Icons.description_outlined,
+                            tileColor: AppPalette.gray100,
+                            iconColor: AppPalette.gray600,
+                            title: 'Syarat & Ketentuan',
+                            onTap: () => context.push(AppRoutes.terms),
                           ),
-                        ),
+                          _MenuRow(
+                            icon: Icons.shield_outlined,
+                            tileColor: AppPalette.gray100,
+                            iconColor: AppPalette.gray600,
+                            title: 'Kebijakan Privasi',
+                            onTap: () => context.push(AppRoutes.privacy),
+                          ),
+                        ],
                       ),
-                    ),
-
-                    const SizedBox(height: 40),
-                  ],
+                      const SizedBox(height: 20),
+                      _MenuGroup(
+                        children: [
+                          _MenuRow(
+                            icon: Icons.logout_rounded,
+                            tileColor: AppPalette.redSoft,
+                            iconColor: AppPalette.coral,
+                            title: 'Keluar',
+                            titleColor: AppPalette.coral,
+                            showChevron: false,
+                            onTap: () => _logout(context, ref),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-      ),
-    );
-  }
-
-  static BoxDecoration get _cardDecoration => BoxDecoration(
-        color: AppPalette.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppPalette.gray200, width: 1),
-        boxShadow: const [
-          BoxShadow(
-            color: AppPalette.xsShadow,
-            blurRadius: 10,
-            offset: Offset(0, 4),
-          ),
-        ],
-      );
-}
-
-class _EditProfileButton extends StatelessWidget {
-  final VoidCallback onPressed;
-
-  const _EditProfileButton({required this.onPressed});
-
-  @override
-  Widget build(BuildContext context) {
-    return OutlinedButton.icon(
-      onPressed: onPressed,
-      style: OutlinedButton.styleFrom(
-        backgroundColor: AppPalette.white,
-        foregroundColor: AppPalette.primary,
-        side: const BorderSide(color: AppPalette.gray200, width: 1.5),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(24),
-        ),
-      ),
-      icon: const Icon(Icons.edit_outlined, size: 16),
-      label: Text(
-        'Edit Profil',
-        style: GoogleFonts.poppins(
-          fontSize: 13,
-          fontWeight: FontWeight.w600,
-          color: AppPalette.primary,
         ),
       ),
     );
   }
-}
 
-class _SectionTitle extends StatelessWidget {
-  final String title;
-
-  const _SectionTitle({required this.title});
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(
-      title,
-      style: GoogleFonts.poppins(
-        fontSize: 16,
-        fontWeight: FontWeight.w700,
-        color: AppPalette.darkBlue,
-      ),
-    );
+  Future<void> _logout(BuildContext context, WidgetRef ref) async {
+    final confirmed = await LogoutDialog.show(context);
+    if (!confirmed || !context.mounted) return;
+    final ok = await ref.read(profileNotifierProvider.notifier).logout();
+    if (ok && context.mounted) context.go(AppRoutes.login);
   }
 }
 
-class _ItemDivider extends StatelessWidget {
-  const _ItemDivider();
-
-  @override
-  Widget build(BuildContext context) {
-    return const Divider(
-      height: 1,
-      color: AppPalette.lightGray,
-      indent: 56,
+BoxDecoration get _cardDecoration => BoxDecoration(
+      color: AppPalette.white,
+      borderRadius: BorderRadius.circular(18),
+      border: Border.all(color: AppPalette.gray100),
+      boxShadow: const [
+        BoxShadow(
+          color: AppPalette.shadowSoft,
+          blurRadius: 14,
+          offset: Offset(0, 5),
+        ),
+      ],
     );
-  }
-}
 
-class _InfoItem extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String value;
+class _IdentityCard extends StatelessWidget {
+  final String name;
+  final String email;
+  final String? avatarUrl;
+  final bool isUploadingAvatar;
+  final String signInLabel;
+  final String? joinedLabel;
+  final VoidCallback onAvatarTap;
 
-  const _InfoItem({
-    required this.icon,
-    required this.title,
-    required this.value,
+  const _IdentityCard({
+    required this.name,
+    required this.email,
+    required this.avatarUrl,
+    required this.isUploadingAvatar,
+    required this.signInLabel,
+    required this.joinedLabel,
+    required this.onAvatarTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: _cardDecoration,
+      child: Column(
         children: [
-          Icon(icon, color: AppPalette.gray500, size: 24),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: GoogleFonts.poppins(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
-                    color: AppPalette.gray400,
-                  ),
+          Row(
+            children: [
+              ProfileAvatar(
+                avatarUrl: avatarUrl,
+                size: 68,
+                isLoading: isUploadingAvatar,
+                onTap: onAvatarTap,
+                badge: const ProfileAvatarEditBadge(size: 24),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.poppins(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                        height: 1.25,
+                        color: AppPalette.darkBlue,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      email,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.poppins(
+                        fontSize: 12.5,
+                        color: AppPalette.gray500,
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  value,
-                  style: GoogleFonts.poppins(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: AppPalette.gray700,
-                  ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          const Divider(height: 1, color: AppPalette.gray100),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      signInLabel,
+                      style: GoogleFonts.poppins(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                        color: AppPalette.gray700,
+                      ),
+                    ),
+                    if (joinedLabel != null)
+                      Text(
+                        joinedLabel!,
+                        style: GoogleFonts.poppins(
+                          fontSize: 11.5,
+                          color: AppPalette.gray400,
+                        ),
+                      ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _SectionLabel extends StatelessWidget {
+  final String text;
+
+  const _SectionLabel(this.text);
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 4, bottom: 10),
+      child: Text(
+        text,
+        style: GoogleFonts.poppins(
+          fontSize: 15,
+          fontWeight: FontWeight.w700,
+          color: AppPalette.darkBlue,
+        ),
+      ),
+    );
+  }
+}
+
+/// Satu kartu putih berisi beberapa baris menu yang dipisah garis tipis.
+class _MenuGroup extends StatelessWidget {
+  final List<Widget> children;
+
+  const _MenuGroup({required this.children});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: _cardDecoration,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(18),
+        child: Material(
+          color: AppPalette.transparent,
+          child: Column(
+            children: [
+              for (var i = 0; i < children.length; i++) ...[
+                if (i > 0)
+                  const Divider(
+                    height: 1,
+                    indent: 68,
+                    color: AppPalette.gray100,
+                  ),
+                children[i],
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _MenuRow extends StatelessWidget {
+  final IconData icon;
+  final Color tileColor;
+  final Color iconColor;
+  final String title;
+  final String? subtitle;
+  final Color titleColor;
+  final bool showChevron;
+  final VoidCallback? onTap;
+
+  const _MenuRow({
+    required this.icon,
+    required this.tileColor,
+    required this.iconColor,
+    required this.title,
+    this.subtitle,
+    this.titleColor = AppPalette.darkBlue,
+    this.showChevron = true,
+    this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+        child: Row(
+          children: [
+            Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                color: tileColor,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(icon, size: 20, color: iconColor),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: GoogleFonts.poppins(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: titleColor,
+                    ),
+                  ),
+                  if (subtitle != null)
+                    Text(
+                      subtitle!,
+                      style: GoogleFonts.poppins(
+                        fontSize: 12,
+                        color: AppPalette.gray500,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            if (onTap != null && showChevron)
+              const Icon(
+                Icons.chevron_right_rounded,
+                color: AppPalette.gray400,
+                size: 22,
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -406,14 +433,17 @@ class _ErrorBanner extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: AppPalette.coral.withValues(alpha: 0.08),
+        color: AppPalette.redSoft,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: AppPalette.redBorder),
       ),
       child: Row(
         children: [
-          const Icon(Icons.info_outline_rounded,
-              color: AppPalette.coral, size: 18),
+          const Icon(
+            Icons.info_outline_rounded,
+            color: AppPalette.coral,
+            size: 18,
+          ),
           const SizedBox(width: 10),
           Expanded(
             child: Text(

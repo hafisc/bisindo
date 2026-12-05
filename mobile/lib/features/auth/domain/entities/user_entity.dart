@@ -12,7 +12,7 @@ class UserEntity extends Equatable {
   final bool isGoogleUser;
 
   /// True bila akun punya provider email/password, sehingga operasi sensitif
-  /// (ganti password / hapus akun) memerlukan password saat ini.
+  /// (mis. ganti password) memerlukan password saat ini.
   final bool hasPassword;
 
   /// Waktu akun dibuat menurut Firebase Auth. Dipakai sebagai tanggal

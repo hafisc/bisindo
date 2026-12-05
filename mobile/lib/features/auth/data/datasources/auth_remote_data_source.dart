@@ -31,7 +31,7 @@ abstract class AuthRemoteDataSource {
   Future<void> sendPasswordReset({required String email});
 
   /// Memverifikasi ulang pengguna dengan password saat ini.
-  /// Wajib dipanggil sebelum operasi sensitif (ganti password / hapus akun).
+  /// Wajib dipanggil sebelum operasi sensitif (mis. ganti password).
   Future<void> reauthenticate({required String password});
 
   /// Mengganti password pengguna setelah verifikasi password lama.
@@ -40,10 +40,9 @@ abstract class AuthRemoteDataSource {
     required String newPassword,
   });
 
-  /// Menghapus akun pengguna yang sedang login.
-  /// [password] wajib untuk akun email/password; akun Google akan
-  /// direautentikasi lewat Google Sign-In.
-  Future<void> deleteAccount({String? password});
+  /// Membuat password untuk akun yang belum punya (mis. akun Google), supaya
+  /// pengguna juga bisa masuk memakai email dan password.
+  Future<void> setPassword({required String newPassword});
 
   Future<void> logout();
 }

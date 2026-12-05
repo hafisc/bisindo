@@ -57,10 +57,8 @@ abstract class AuthRepository {
     required String newPassword,
   });
 
-  /// Menghapus akun pengguna yang sedang login.
-  /// [password] wajib untuk akun email/password; akun Google akan
-  /// direautentikasi lewat Google Sign-In.
-  Future<Either<Failure, void>> deleteAccount({String? password});
+  /// Membuat password untuk akun yang belum punya (mis. akun Google).
+  Future<Either<Failure, void>> setPassword({required String newPassword});
 
   /// Signs the user out from both Firebase and Google.
   Future<Either<Failure, void>> logout();

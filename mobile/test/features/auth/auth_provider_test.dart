@@ -39,7 +39,7 @@ class _FakeAuthRepository implements AuthRepository {
   Either<Failure, void> resetPasswordResult = const Right(null);
   Either<Failure, void> reauthResult = const Right(null);
   Either<Failure, void> changePasswordResult = const Right(null);
-  Either<Failure, void> deleteAccountResult = const Right(null);
+  Either<Failure, void> setPasswordResult = const Right(null);
   Either<Failure, void> logoutResult = const Right(null);
 
   @override
@@ -96,8 +96,8 @@ class _FakeAuthRepository implements AuthRepository {
       changePasswordResult;
 
   @override
-  Future<Either<Failure, void>> deleteAccount({String? password}) async =>
-      deleteAccountResult;
+  Future<Either<Failure, void>> setPassword({required String newPassword}) async =>
+      setPasswordResult;
 
   @override
   Future<Either<Failure, void>> logout() async => logoutResult;
@@ -313,7 +313,7 @@ void main() {
   });
 
   group('AccountSecurityNotifier', () {
-    test('changePassword, reauthenticate, dan deleteAccount mengembalikan hasil dan state tepat', () async {
+    test('changePassword, reauthenticate, dan setPassword mengembalikan hasil dan state tepat', () async {
       final notifier = container.read(accountSecurityProvider.notifier);
 
       expect(
@@ -351,14 +351,14 @@ void main() {
         const PasswordNotSetFailure().message,
       );
 
-      expect(await notifier.deleteAccount(password: 'old'), isTrue);
+      expect(await notifier.setPassword('newpassword'), isTrue);
       expect(
         container.read(accountSecurityProvider).successMessage,
-        'Akun berhasil dihapus.',
+        'Password berhasil dibuat.',
       );
 
-      repo.deleteAccountResult = const Left(RequiresRecentLoginFailure());
-      expect(await notifier.deleteAccount(), isFalse);
+      repo.setPasswordResult = const Left(RequiresRecentLoginFailure());
+      expect(await notifier.setPassword('newpassword'), isFalse);
       expect(
         container.read(accountSecurityProvider).errorMessage,
         const RequiresRecentLoginFailure().message,

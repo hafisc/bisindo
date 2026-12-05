@@ -8,8 +8,6 @@ class UserProfileModel extends UserProfile {
     required super.id,
     required super.name,
     required super.email,
-    super.studentId = '-',
-    super.role = 'Pengguna BISINDO',
     super.avatarUrl,
     super.joinedAt,
   });
@@ -28,8 +26,6 @@ class UserProfileModel extends UserProfile {
       id: uid,
       name: (data['name'] as String?)?.trim() ?? '',
       email: (data['email'] as String?)?.trim() ?? '',
-      studentId: (data['studentId'] as String?)?.trim() ?? '',
-      role: (data['role'] as String?)?.trim() ?? '',
       avatarUrl: (data['avatarUrl'] as String?)?.trim(),
       joinedAt: joinedAt is Timestamp ? joinedAt.toDate() : null,
     );
@@ -41,8 +37,6 @@ class UserProfileModel extends UserProfile {
       id: profile.id,
       name: profile.name,
       email: profile.email,
-      studentId: profile.studentId,
-      role: profile.role,
       avatarUrl: profile.avatarUrl,
       joinedAt: profile.joinedAt,
     );
@@ -52,8 +46,6 @@ class UserProfileModel extends UserProfile {
     return {
       'name': name,
       'email': email,
-      'studentId': studentId,
-      'role': role,
       'avatarUrl': avatarUrl,
       if (joinedAt != null) 'joinedAt': Timestamp.fromDate(joinedAt!),
       'updatedAt': FieldValue.serverTimestamp(),

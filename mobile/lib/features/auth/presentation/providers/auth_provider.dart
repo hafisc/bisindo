@@ -9,7 +9,6 @@ import '../../domain/entities/user_entity.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../../domain/usecases/check_email_verified_usecase.dart';
 import '../../domain/usecases/change_password_usecase.dart';
-import '../../domain/usecases/delete_account_usecase.dart';
 import '../../domain/usecases/get_current_user_usecase.dart';
 import '../../domain/usecases/login_with_email_usecase.dart';
 import '../../domain/usecases/logout_usecase.dart';
@@ -17,6 +16,7 @@ import '../../domain/usecases/reauthenticate_usecase.dart';
 import '../../domain/usecases/register_with_email_usecase.dart';
 import '../../domain/usecases/send_password_reset_usecase.dart';
 import '../../domain/usecases/send_verification_email_usecase.dart';
+import '../../domain/usecases/set_password_usecase.dart';
 import '../../domain/usecases/sign_in_with_google_usecase.dart';
 
 // ── Dependency Injection Providers (Clean Architecture) ──────────────────────
@@ -74,8 +74,8 @@ final reauthenticateUseCaseProvider = Provider<ReauthenticateUseCase>((ref) {
   return ReauthenticateUseCase(ref.watch(authRepositoryProvider));
 });
 
-final deleteAccountUseCaseProvider = Provider<DeleteAccountUseCase>((ref) {
-  return DeleteAccountUseCase(ref.watch(authRepositoryProvider));
+final setPasswordUseCaseProvider = Provider<SetPasswordUseCase>((ref) {
+  return SetPasswordUseCase(ref.watch(authRepositoryProvider));
 });
 
 // ── Auth State Stream Provider ───────────────────────────────────────────────
@@ -481,7 +481,7 @@ final passwordResetProvider =
 
 // ── Account Security Notifier ────────────────────────────────────────────────
 // Menangani operasi sensitif pada akun: ganti password, verifikasi ulang,
-// dan hapus akun.
+// dan membuat password untuk akun Google.
 
 class AccountSecurityState {
   final bool isProcessing;
@@ -498,7 +498,7 @@ class AccountSecurityState {
 class AccountSecurityNotifier extends Notifier<AccountSecurityState> {
   late ChangePasswordUseCase _changePasswordUseCase;
   late ReauthenticateUseCase _reauthenticateUseCase;
-  late DeleteAccountUseCase _deleteAccountUseCase;
+  late SetPasswordUseCase _setPasswordUseCase;
   bool _isDisposed = false;
 
   @override
@@ -507,7 +507,7 @@ class AccountSecurityNotifier extends Notifier<AccountSecurityState> {
     ref.onDispose(() => _isDisposed = true);
     _changePasswordUseCase = ref.watch(changePasswordUseCaseProvider);
     _reauthenticateUseCase = ref.watch(reauthenticateUseCaseProvider);
-    _deleteAccountUseCase = ref.watch(deleteAccountUseCaseProvider);
+    _setPasswordUseCase = ref.watch(setPasswordUseCaseProvider);
     return const AccountSecurityState();
   }
 
@@ -561,15 +561,13 @@ class AccountSecurityNotifier extends Notifier<AccountSecurityState> {
     );
   }
 
-  /// Menghapus akun. Mengembalikan `true` bila berhasil.
-  ///
-  /// [password] hanya diperlukan untuk akun email/password; akun Google
-  /// akan diverifikasi ulang lewat Google Sign-In.
-  Future<bool> deleteAccount({String? password}) async {
+  /// Membuat password untuk akun yang belum punya (mis. akun Google).
+  /// Mengembalikan `true` bila berhasil.
+  Future<bool> setPassword(String newPassword) async {
     state = const AccountSecurityState(isProcessing: true);
 
-    final result = await _deleteAccountUseCase(
-      DeleteAccountParams(password: password),
+    final result = await _setPasswordUseCase(
+      SetPasswordParams(newPassword: newPassword),
     );
     if (_isDisposed) return false;
 
@@ -579,8 +577,11 @@ class AccountSecurityNotifier extends Notifier<AccountSecurityState> {
         return false;
       },
       (_) {
+        // Data pengguna berubah (kini punya password), baca ulang supaya
+        // halaman Profil menampilkan menu Ganti Password.
+        ref.invalidate(currentUserProvider);
         state = const AccountSecurityState(
-          successMessage: 'Akun berhasil dihapus.',
+          successMessage: 'Password berhasil dibuat.',
         );
         return true;
       },

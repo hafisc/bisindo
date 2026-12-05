@@ -4,17 +4,9 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/constants/app_palette.dart';
-import '../../domain/models/user_profile.dart';
 import '../providers/profile_provider.dart';
 import '../widgets/avatar_actions.dart';
 import '../widgets/profile_avatar.dart';
-
-/// Pilihan peran pengguna yang tersedia di form edit profil.
-const List<String> _roleOptions = <String>[
-  'Mahasiswa',
-  'Dosen',
-  'Umum',
-];
 
 class EditProfilePage extends ConsumerStatefulWidget {
   const EditProfilePage({super.key});
@@ -26,8 +18,6 @@ class EditProfilePage extends ConsumerStatefulWidget {
 class _EditProfilePageState extends ConsumerState<EditProfilePage> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameController;
-  late final TextEditingController _studentIdController;
-  late String _selectedRole;
 
   @override
   void initState() {
@@ -35,30 +25,11 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
 
     final profile = ref.read(profileNotifierProvider).profile;
     _nameController = TextEditingController(text: profile.name);
-    _studentIdController = TextEditingController(text: profile.studentId);
-    _selectedRole = _resolveRole(profile);
-  }
-
-  /// Pastikan peran yang tersimpan selalu ada di daftar pilihan dropdown.
-  String _resolveRole(UserProfile profile) {
-    final role = profile.role.trim();
-
-    if (_roleOptions.contains(role)) return role;
-    if (role.isEmpty || role == '-') return _roleOptions.first;
-
-    // Peran lama di luar daftar (mis. "Pengguna BISINDO") tetap ditampilkan.
-    return role;
-  }
-
-  List<String> get _availableRoles {
-    if (_roleOptions.contains(_selectedRole)) return _roleOptions;
-    return [_selectedRole, ..._roleOptions];
   }
 
   @override
   void dispose() {
     _nameController.dispose();
-    _studentIdController.dispose();
     super.dispose();
   }
 
@@ -69,11 +40,7 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
 
     final success = await ref
         .read(profileNotifierProvider.notifier)
-        .saveProfile(
-          name: _nameController.text,
-          studentId: _studentIdController.text,
-          role: _selectedRole,
-        );
+        .saveProfile(name: _nameController.text);
 
     if (!mounted) return;
 
@@ -105,9 +72,9 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
     final profile = state.profile;
 
     return Scaffold(
-      backgroundColor: AppPalette.gray100,
+      backgroundColor: AppPalette.lightGray,
       appBar: AppBar(
-        backgroundColor: AppPalette.gray100,
+        backgroundColor: AppPalette.lightGray,
         elevation: 0,
         surfaceTintColor: AppPalette.transparent,
         centerTitle: false,
@@ -168,7 +135,7 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
                   icon: Icons.person_outline_rounded,
                   controller: _nameController,
                   keyboardType: TextInputType.name,
-                  textInputAction: TextInputAction.next,
+                  textInputAction: TextInputAction.done,
                   validator: (value) {
                     if (value == null || value.trim().isEmpty) {
                       return 'Nama tidak boleh kosong';
@@ -182,68 +149,11 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
                 const SizedBox(height: 14),
 
                 _ProfileTextField(
-                  label: 'NIM / Nomor Identitas',
-                  hintText: 'Masukkan NIM',
-                  icon: Icons.badge_outlined,
-                  controller: _studentIdController,
-                  keyboardType: TextInputType.number,
-                  textInputAction: TextInputAction.next,
-                  validator: (value) {
-                    final text = value?.trim() ?? '';
-                    if (text.isEmpty) return null; // opsional
-                    if (!RegExp(r'^[0-9]+$').hasMatch(text)) {
-                      return 'NIM hanya boleh berisi angka';
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 14),
-
-                _ProfileTextField(
                   label: 'Email',
                   hintText: 'Email tidak dapat diubah',
                   icon: Icons.mail_outline_rounded,
                   initialValue: profile.email.isEmpty ? '-' : profile.email,
                   enabled: false,
-                ),
-                const SizedBox(height: 14),
-
-                Text(
-                  'Peran',
-                  style: GoogleFonts.poppins(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: AppPalette.gray700,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                DropdownButtonFormField<String>(
-                  // `initialValue` baru ada di Flutter 3.35, sedangkan README
-                  // menetapkan minimal 3.32. `value` jalan di kedua versi.
-                  // ignore: deprecated_member_use
-                  value: _selectedRole,
-                  decoration: _inputDecoration(
-                    icon: Icons.groups_outlined,
-                  ),
-                  style: GoogleFonts.poppins(
-                    fontSize: 14,
-                    color: AppPalette.darkBlue,
-                  ),
-                  items: _availableRoles
-                      .map(
-                        (role) => DropdownMenuItem<String>(
-                          value: role,
-                          child: Text(role),
-                        ),
-                      )
-                      .toList(),
-                  onChanged: state.isSaving
-                      ? null
-                      : (value) {
-                          if (value != null) {
-                            setState(() => _selectedRole = value);
-                          }
-                        },
                 ),
 
                 const SizedBox(height: 32),
@@ -288,26 +198,6 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
     );
   }
 
-  InputDecoration _inputDecoration({required IconData icon}) {
-    return InputDecoration(
-      prefixIcon: Icon(icon, color: AppPalette.gray500, size: 20),
-      filled: true,
-      fillColor: AppPalette.gray100,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: AppPalette.gray400),
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: AppPalette.gray400),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: AppPalette.primary, width: 1.5),
-      ),
-    );
-  }
 }
 
 /// Field teks dengan label di atas, mengikuti gaya form aplikasi.

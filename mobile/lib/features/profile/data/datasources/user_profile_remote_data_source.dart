@@ -16,7 +16,7 @@ abstract class UserProfileRemoteDataSource {
   /// Menyimpan (membuat atau menimpa) dokumen `users/{uid}`.
   Future<void> saveProfile(UserProfileModel profile);
 
-  /// Menghapus dokumen `users/{uid}` (dipakai saat hapus akun).
+  /// Menghapus dokumen `users/{uid}`.
   Future<void> deleteProfile(String uid);
 
   /// Menyimpan foto dari [filePath] ke field `avatarUrl` dokumen

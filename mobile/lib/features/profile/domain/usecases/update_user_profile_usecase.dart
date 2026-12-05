@@ -12,7 +12,7 @@ class UpdateUserProfileParams extends Equatable {
   const UpdateUserProfileParams({required this.profile});
 
   @override
-  List<Object?> get props => [profile.id, profile.name, profile.studentId, profile.role];
+  List<Object?> get props => [profile.id, profile.name];
 }
 
 class UpdateUserProfileUseCase

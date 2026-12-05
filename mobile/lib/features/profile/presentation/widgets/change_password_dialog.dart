@@ -5,18 +5,22 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/constants/app_palette.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 
-/// Dialog untuk mengganti password akun.
+/// Dialog untuk mengganti atau membuat password akun.
 ///
-/// Meminta password saat ini karena Firebase mewajibkan verifikasi ulang
-/// sebelum operasi sensitif seperti `updatePassword`.
+/// Akun yang sudah punya password diminta password saat ini, karena Firebase
+/// mewajibkan verifikasi ulang sebelum `updatePassword`. Akun Google yang
+/// belum punya password cukup mengisi password baru; password itu ditautkan
+/// ke akunnya sehingga ia juga bisa masuk dengan email dan password.
 class ChangePasswordDialog extends ConsumerStatefulWidget {
-  const ChangePasswordDialog({super.key});
+  final bool hasPassword;
 
-  static Future<void> show(BuildContext context) {
+  const ChangePasswordDialog({this.hasPassword = true, super.key});
+
+  static Future<void> show(BuildContext context, {bool hasPassword = true}) {
     return showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (context) => const ChangePasswordDialog(),
+      builder: (context) => ChangePasswordDialog(hasPassword: hasPassword),
     );
   }
 
@@ -54,10 +58,12 @@ class _ChangePasswordDialogState extends ConsumerState<ChangePasswordDialog> {
     FocusScope.of(context).unfocus();
 
     final notifier = ref.read(accountSecurityProvider.notifier);
-    final success = await notifier.changePassword(
-      currentPassword: _currentController.text,
-      newPassword: _newController.text,
-    );
+    final success = widget.hasPassword
+        ? await notifier.changePassword(
+            currentPassword: _currentController.text,
+            newPassword: _newController.text,
+          )
+        : await notifier.setPassword(_newController.text);
 
     if (!mounted) return;
 
@@ -66,7 +72,12 @@ class _ChangePasswordDialogState extends ConsumerState<ChangePasswordDialog> {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          _snackBar('Password berhasil diperbarui.', AppPalette.success),
+          _snackBar(
+            widget.hasPassword
+                ? 'Password berhasil diperbarui.'
+                : 'Password berhasil dibuat.',
+            AppPalette.success,
+          ),
         );
     }
   }
@@ -87,7 +98,7 @@ class _ChangePasswordDialogState extends ConsumerState<ChangePasswordDialog> {
     return AlertDialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       title: Text(
-        'Ganti Password',
+        widget.hasPassword ? 'Ganti Password' : 'Buat Password',
         style: GoogleFonts.poppins(
           fontSize: 18,
           fontWeight: FontWeight.w700,
@@ -101,6 +112,19 @@ class _ChangePasswordDialogState extends ConsumerState<ChangePasswordDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (!widget.hasPassword) ...[
+                Text(
+                  'Akunmu masuk lewat Google. Buat password supaya bisa '
+                  'masuk juga dengan email ini dan password.',
+                  style: GoogleFonts.poppins(
+                    fontSize: 12.5,
+                    height: 1.45,
+                    color: AppPalette.gray600,
+                  ),
+                ),
+                const SizedBox(height: 14),
+              ],
+              if (widget.hasPassword) ...[
               _PasswordField(
                 label: 'Password saat ini',
                 controller: _currentController,
@@ -112,6 +136,7 @@ class _ChangePasswordDialogState extends ConsumerState<ChangePasswordDialog> {
                 },
               ),
               const SizedBox(height: 12),
+              ],
               _PasswordField(
                 label: 'Password baru',
                 controller: _newController,
@@ -122,7 +147,7 @@ class _ChangePasswordDialogState extends ConsumerState<ChangePasswordDialog> {
                   if (value.length < 8) {
                     return 'Password minimal 8 karakter';
                   }
-                  if (value == _currentController.text) {
+                  if (widget.hasPassword && value == _currentController.text) {
                     return 'Password baru harus berbeda dari yang lama';
                   }
                   return null;

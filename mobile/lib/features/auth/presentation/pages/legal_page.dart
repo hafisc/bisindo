@@ -38,7 +38,7 @@ class LegalPage extends StatelessWidget {
     _Section('Akun', [
       'Kamu bertanggung jawab atas kebenaran data yang diisi saat mendaftar '
           'dan atas kerahasiaan password akunmu.',
-      'Akun dapat dihapus kapan saja melalui menu Profil, lalu Hapus Akun.',
+      'Bila ingin akunmu dihapus, hubungi tim pengembang.',
     ]),
     _Section('Penggunaan yang wajar', [
       'Jangan menyalahgunakan layanan, misalnya mengirim permintaan berulang '
@@ -87,10 +87,9 @@ class LegalPage extends StatelessWidget {
           'pihak lain.',
     ]),
     _Section('Menghapus data', [
-      'Menu Profil, lalu Hapus Akun, menghapus akun Firebase, data profil, dan '
-          'foto profilmu. Riwayat di ponsel bisa dihapus dari halaman Riwayat.',
-      'Riwayat yang sudah tersinkron ke server belum ikut terhapus otomatis. '
-          'Hubungi tim pengembang bila ingin riwayat di server dihapus.',
+      'Riwayat di ponsel bisa dihapus dari halaman Riwayat.',
+      'Untuk menghapus akun beserta data profil, foto, dan riwayat yang '
+          'tersimpan di server, hubungi tim pengembang.',
     ]),
     _Section('Keamanan', [
       'Login dan data akun di Firebase memakai koneksi terenkripsi (HTTPS). '

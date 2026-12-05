@@ -206,18 +206,25 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
-  Future<Either<Failure, void>> deleteAccount({String? password}) async {
+  Future<Either<Failure, void>> setPassword({
+    required String newPassword,
+  }) async {
     try {
-      await remoteDataSource.deleteAccount(password: password);
+      await remoteDataSource.setPassword(newPassword: newPassword);
       return const Right(null);
     } on GoogleSignInCancelledException {
       return const Left(GoogleSignInCancelledFailure());
     } on FirebaseAuthException catch (e) {
+      if (e.code == 'provider-already-linked') {
+        return const Left(
+          AuthFailure('Akun ini sudah punya password. Muat ulang halaman Profil.'),
+        );
+      }
       return Left(mapFirebaseAuthError(e));
     } catch (e) {
-      debugPrint('[AUTH REPO] deleteAccount unexpected: $e');
+      debugPrint('[AUTH REPO] setPassword unexpected: $e');
       return const Left(
-        AuthFailure('Gagal menghapus akun. Silakan coba lagi.'),
+        AuthFailure('Gagal membuat password. Silakan coba lagi.'),
       );
     }
   }

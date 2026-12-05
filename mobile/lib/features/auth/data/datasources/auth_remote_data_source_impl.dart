@@ -211,8 +211,8 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     debugPrint('[AUTH DATA] Password diperbarui untuk ${user.email}');
   }
 
-  /// Reautentikasi memakai akun Google (untuk pengguna yang tidak punya
-  /// password, atau akun yang terhubung ke Google).
+  /// Reautentikasi memakai akun Google, dipakai saat membuat password bila
+  /// Firebase meminta login ulang.
   Future<void> _reauthenticateWithGoogle() async {
     final googleUser = await _googleSignIn.signIn();
     if (googleUser == null) {
@@ -239,22 +239,30 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   }
 
   @override
-  Future<void> deleteAccount({String? password}) async {
+  Future<void> setPassword({required String newPassword}) async {
     final user = _requireCurrentUser();
-
-    if (_hasPasswordProvider(user)) {
-      if (password == null || password.isEmpty) {
-        throw const AppException('Password diperlukan untuk menghapus akun.');
-      }
-      await reauthenticate(password: password);
-    } else {
-      await _reauthenticateWithGoogle();
+    final email = user.email;
+    if (email == null || email.isEmpty) {
+      throw const AppException('Email akun tidak ditemukan.');
     }
 
-    await user.delete();
-    await _googleSignIn.signOut();
+    final credential = EmailAuthProvider.credential(
+      email: email,
+      password: newPassword,
+    );
 
-    debugPrint('[AUTH DATA] Akun ${user.email} dihapus.');
+    try {
+      await user.linkWithCredential(credential);
+    } on FirebaseAuthException catch (e) {
+      // Firebase meminta login ulang bila sesi sudah lama. Verifikasi lewat
+      // Google lalu coba sekali lagi.
+      if (e.code != 'requires-recent-login') rethrow;
+      await _reauthenticateWithGoogle();
+      await _requireCurrentUser().linkWithCredential(credential);
+    }
+
+    await _requireCurrentUser().reload();
+    debugPrint('[AUTH DATA] Password dibuat untuk $email');
   }
 
   @override

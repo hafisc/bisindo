@@ -11,8 +11,6 @@ void main() {
       final model = UserProfileModel.fromFirestore('uid-1', {
         'name': 'Rizki',
         'email': 'rizki@example.com',
-        'studentId': '2210512001',
-        'role': 'Mahasiswa',
         'avatarUrl': 'https://example.com/a.png',
         'joinedAt': Timestamp.fromDate(joinedAt),
       });
@@ -20,8 +18,6 @@ void main() {
       expect(model.id, 'uid-1');
       expect(model.name, 'Rizki');
       expect(model.email, 'rizki@example.com');
-      expect(model.studentId, '2210512001');
-      expect(model.role, 'Mahasiswa');
       expect(model.avatarUrl, 'https://example.com/a.png');
       expect(model.joinedAt, joinedAt);
     });
@@ -33,8 +29,6 @@ void main() {
       });
 
       expect(model.name, '');
-      expect(model.studentId, '');
-      expect(model.role, '');
       expect(model.avatarUrl, isNull);
       expect(model.joinedAt, isNull);
     });
@@ -46,14 +40,12 @@ void main() {
         id: 'uid-3',
         name: 'Aldyth',
         email: 'aldyth@example.com',
-        studentId: '2210512002',
-        role: 'Mahasiswa',
         joinedAt: DateTime(2026, 1, 2),
       ).toFirestore();
 
       expect(map['name'], 'Aldyth');
-      expect(map['studentId'], '2210512002');
-      expect(map['role'], 'Mahasiswa');
+      expect(map.containsKey('studentId'), isFalse);
+      expect(map.containsKey('role'), isFalse);
       expect(map['joinedAt'], isA<Timestamp>());
       expect(map['updatedAt'], isA<FieldValue>());
     });
@@ -75,13 +67,9 @@ void main() {
         id: 'uid-5',
         name: '   ',
         email: 'x@example.com',
-        studentId: '',
-        role: '',
       );
 
       expect(profile.displayName, 'Pengguna');
-      expect(profile.displayStudentId, 'Belum diisi');
-      expect(profile.displayRole, 'Pengguna BISINDO');
     });
 
     test('copyWith hanya mengubah field yang diberikan', () {
@@ -89,16 +77,12 @@ void main() {
         id: 'uid-6',
         name: 'Lama',
         email: 'x@example.com',
-        studentId: '1',
-        role: 'Umum',
       );
 
       final updated = original.copyWith(name: 'Baru');
 
       expect(updated.name, 'Baru');
       expect(updated.email, original.email);
-      expect(updated.studentId, original.studentId);
-      expect(updated.role, original.role);
     });
   });
 }

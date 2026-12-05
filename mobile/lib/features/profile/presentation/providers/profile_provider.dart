@@ -3,17 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/utils/use_case.dart';
 import '../../../auth/domain/entities/user_entity.dart';
-import '../../../auth/domain/usecases/delete_account_usecase.dart';
 import '../../../auth/domain/usecases/get_current_user_usecase.dart';
 import '../../../auth/domain/usecases/logout_usecase.dart';
-import '../../../auth/domain/usecases/reauthenticate_usecase.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../data/datasources/user_profile_remote_data_source.dart';
 import '../../data/repositories/user_profile_repository_impl.dart';
 import '../../domain/models/user_profile.dart';
 import '../../domain/repositories/user_profile_repository.dart';
 import '../../domain/usecases/delete_avatar_usecase.dart';
-import '../../domain/usecases/delete_user_profile_usecase.dart';
 import '../../domain/usecases/get_user_profile_usecase.dart';
 import '../../domain/usecases/update_user_profile_usecase.dart';
 import '../../domain/usecases/upload_avatar_usecase.dart';
@@ -46,11 +43,6 @@ final uploadAvatarUseCaseProvider = Provider<UploadAvatarUseCase>((ref) {
 
 final deleteAvatarUseCaseProvider = Provider<DeleteAvatarUseCase>((ref) {
   return DeleteAvatarUseCase(ref.watch(userProfileRepositoryProvider));
-});
-
-final deleteUserProfileUseCaseProvider =
-    Provider<DeleteUserProfileUseCase>((ref) {
-  return DeleteUserProfileUseCase(ref.watch(userProfileRepositoryProvider));
 });
 
 // ── State ────────────────────────────────────────────────────────────────────
@@ -96,9 +88,6 @@ class ProfileNotifier extends Notifier<ProfileState> {
   late UpdateUserProfileUseCase _updateUserProfileUseCase;
   late UploadAvatarUseCase _uploadAvatarUseCase;
   late DeleteAvatarUseCase _deleteAvatarUseCase;
-  late DeleteUserProfileUseCase _deleteUserProfileUseCase;
-  late DeleteAccountUseCase _deleteAccountUseCase;
-  late ReauthenticateUseCase _reauthenticateUseCase;
   bool _isDisposed = false;
 
   @override
@@ -112,9 +101,6 @@ class ProfileNotifier extends Notifier<ProfileState> {
     _updateUserProfileUseCase = ref.watch(updateUserProfileUseCaseProvider);
     _uploadAvatarUseCase = ref.watch(uploadAvatarUseCaseProvider);
     _deleteAvatarUseCase = ref.watch(deleteAvatarUseCaseProvider);
-    _deleteUserProfileUseCase = ref.watch(deleteUserProfileUseCaseProvider);
-    _deleteAccountUseCase = ref.watch(deleteAccountUseCaseProvider);
-    _reauthenticateUseCase = ref.watch(reauthenticateUseCaseProvider);
 
     // Muat ulang setiap kali status autentikasi berubah.
     ref.listen<AsyncValue<UserEntity?>>(authStateProvider, (prev, next) {
@@ -134,8 +120,6 @@ class ProfileNotifier extends Notifier<ProfileState> {
       id: user.id,
       name: user.displayName.trim().isNotEmpty ? user.displayName.trim() : '',
       email: user.email,
-      studentId: '',
-      role: 'Pengguna BISINDO',
       avatarUrl: user.photoUrl,
       joinedAt: user.createdAt,
     );
@@ -199,18 +183,10 @@ class ProfileNotifier extends Notifier<ProfileState> {
     );
   }
 
-  /// Menyimpan perubahan nama, NIM, dan peran.
+  /// Menyimpan perubahan nama.
   /// Mengembalikan `true` jika berhasil.
-  Future<bool> saveProfile({
-    required String name,
-    required String studentId,
-    required String role,
-  }) async {
-    final updated = state.profile.copyWith(
-      name: name.trim(),
-      studentId: studentId.trim(),
-      role: role.trim(),
-    );
+  Future<bool> saveProfile({required String name}) async {
+    final updated = state.profile.copyWith(name: name.trim());
 
     state = state.copyWith(isSaving: true, errorMessage: null);
 
@@ -285,63 +261,6 @@ class ProfileNotifier extends Notifier<ProfileState> {
           isUploadingAvatar: false,
           profile: state.profile.copyWith(avatarUrl: ''),
         );
-        return true;
-      },
-    );
-  }
-
-  /// Menghapus akun pengguna beserta data profilnya.
-  ///
-  /// Dokumen Firestore (termasuk foto profil) dihapus lebih dulu karena setelah akun
-  /// Firebase Auth dihapus pengguna tidak lagi punya izin menulis ke database.
-  /// Mengembalikan `true` jika akun berhasil dihapus.
-  Future<bool> deleteAccount({String? password}) async {
-    final uid = state.profile.id;
-
-    state = state.copyWith(isLoading: true, errorMessage: null);
-
-    // Verifikasi ulang lebih dulu agar data profil tidak terhapus ketika
-    // password yang dimasukkan salah.
-    if (password != null && password.isNotEmpty) {
-      final reauth = await _reauthenticateUseCase(
-        ReauthenticateParams(password: password),
-      );
-      if (_isDisposed) return false;
-
-      if (reauth.isLeft()) {
-        final failure = reauth.fold((f) => f, (_) => null);
-        state = state.copyWith(
-          isLoading: false,
-          errorMessage: failure?.message ?? 'Password salah.',
-        );
-        return false;
-      }
-    }
-
-    if (uid.isNotEmpty) {
-      // Foto profil tersimpan di dokumen yang sama, jadi ikut terhapus.
-      final profileCleanup = await _deleteUserProfileUseCase(
-        DeleteUserProfileParams(uid: uid),
-      );
-      if (profileCleanup.isLeft()) {
-        // Kegagalan pembersihan data tidak boleh menghalangi pengguna
-        // menghapus akunnya.
-        debugPrint('[PROFILE] Gagal menghapus data profil $uid.');
-      }
-    }
-
-    final result = await _deleteAccountUseCase(
-      DeleteAccountParams(password: password),
-    );
-    if (_isDisposed) return false;
-
-    return result.fold(
-      (failure) {
-        state = state.copyWith(isLoading: false, errorMessage: failure.message);
-        return false;
-      },
-      (_) {
-        state = const ProfileState(profile: UserProfile.empty);
         return true;
       },
     );

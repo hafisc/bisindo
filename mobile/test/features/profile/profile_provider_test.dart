@@ -48,7 +48,7 @@ class _FakeAuthRepository implements AuthRepository {
       const Right(null);
 
   @override
-  Future<Either<Failure, void>> deleteAccount({String? password}) async =>
+  Future<Either<Failure, void>> setPassword({required String newPassword}) async =>
       const Right(null);
 
   @override
@@ -91,8 +91,6 @@ class _FakeUserProfileRepository implements UserProfileRepository {
     id: 'uid-profile',
     name: 'Budi Santoso',
     email: 'budi@example.com',
-    studentId: '123456',
-    role: 'Mahasiswa',
   );
 
   @override
