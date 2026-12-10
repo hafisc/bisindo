@@ -38,7 +38,9 @@ def test_login_kosong_menampilkan_pesan_validasi(fresh_app):
 
 def test_ke_halaman_daftar(fresh_app):
     _lewati_onboarding(fresh_app)
-    fresh_app.tap_starts("Belum punya akun?")
+    # Tautan "Daftar di sini" ada di ujung kanan kalimat "Belum punya akun?".
+    fresh_app.tap_kanan("Belum punya akun?")
+    assert fresh_app.el("Daftar Akun")
     fresh_app.shot("halaman daftar")
 
 

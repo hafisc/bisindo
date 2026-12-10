@@ -9,14 +9,14 @@ import pytest
 pytestmark = pytest.mark.login
 
 HURUF = "C"
-KARTU = f"Ilustrasi peragaan huruf {HURUF},"
+KARTU = HURUF  # sejak v1.0.3 kartu berlabel huruf saja
 TAMBAH = "Tambah ke Favorit"
 HAPUS = "Hapus dari Favorit"
 
 
 def _buka_detail(app):
     app.tap("Kamus")
-    app.tap_starts(KARTU)
+    app.tap(KARTU)
     assert app.el("Detail Gesture")
 
 
@@ -37,11 +37,11 @@ def test_tambah_dan_hapus_favorit(home):
         # Huruf muncul di halaman Favorit.
         home.restart()
         home.tap("Favorit")
-        assert home.el_starts(KARTU)
+        assert home.el(KARTU)
         home.shot("halaman favorit")
 
         # Hapus lagi dari favorit.
-        home.tap_starts(KARTU)
+        home.tap(KARTU)
         home.tap(HAPUS)
         assert home.el(TAMBAH)
         home.shot(f"detail {HURUF} dihapus dari favorit")
