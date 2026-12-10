@@ -96,6 +96,20 @@ class App:
     def tap_starts(self, prefix: str):
         self.el_starts(prefix).click()
 
+    def gulir_ke_bawah(self):
+        """Gulir halaman sampai paling bawah."""
+        for _ in range(3):
+            self.driver.execute_script("mobile: scrollGesture", {
+                "left": 100, "top": 600, "width": 800, "height": 1200, "direction": "down", "percent": 1.0})
+        time.sleep(2)  # tunggu guliran berhenti agar ketukan berikutnya tidak hanya menghentikan guliran
+
+    def tap_kanan(self, prefix: str, posisi: float = 0.88):
+        """Ketuk bagian kanan elemen, misalnya tautan "Daftar di sini" yang
+        berada di ujung kalimat "Belum punya akun? Daftar di sini"."""
+        r = self.el_starts(prefix).rect
+        self.driver.execute_script("mobile: clickGesture", {
+            "x": int(r["x"] + r["width"] * posisi), "y": int(r["y"] + r["height"] / 2)})
+
     def tap_then_expect(self, desc: str, expected: str, attempts: int = 2):
         """Ketuk ``desc`` sampai ``expected`` muncul.
 
@@ -165,6 +179,9 @@ class App:
 def driver():
     url = os.environ.get("APPIUM_URL", "http://127.0.0.1:4723")
     drv = webdriver.Remote(url, options=_options())
+    # Halaman dengan animasi tanpa akhir (mis. "Menunggu verifikasi") membuat
+    # UiAutomator2 menunggu layar diam sampai prosesnya mati. Jangan menunggu.
+    drv.update_settings({"waitForIdleTimeout": 0})
     yield drv
     drv.quit()
 
@@ -187,12 +204,30 @@ def app(driver, request):
         instance.shot("GAGAL")
 
 
+def login_akun_uji(app, timeout=180):
+    """Login lewat halaman Masuk memakai akun uji dari variabel lingkungan.
+
+    Login Firebase bisa lambat (pernah 81 detik), jadi batas tunggunya longgar.
+    """
+    email = os.environ.get("BISINDO_E2E_EMAIL")
+    password = os.environ.get("BISINDO_E2E_PASSWORD")
+    if not email or not password:
+        return False
+    app.type_into(email, index=0)
+    app.type_into(password, index=1)
+    app.tap("Masuk")
+    return app.has("Scan Sekarang", timeout=timeout)
+
+
 @pytest.fixture()
 def home(app):
-    """Aplikasi di Beranda. Test dilewati bila perangkat belum login."""
-    if not app.has("Beranda", timeout=TIMEOUT):
-        pytest.skip("Perangkat belum login: buka aplikasi dan login dulu.")
-    return app
+    """Aplikasi di Beranda. Bila masih di halaman Masuk, login dengan akun uji;
+    tanpa akun uji, test dilewati."""
+    if app.has("Beranda", timeout=TIMEOUT):
+        return app
+    if app.has("Selamat Datang!", timeout=3) and login_akun_uji(app):
+        return app
+    pytest.skip("Perangkat belum login: isi BISINDO_E2E_EMAIL dan BISINDO_E2E_PASSWORD, atau login manual.")
 
 
 @pytest.fixture()

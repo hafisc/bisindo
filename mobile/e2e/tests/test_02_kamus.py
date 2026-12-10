@@ -4,16 +4,17 @@ import pytest
 
 pytestmark = pytest.mark.login
 
-HURUF_A = "Ilustrasi peragaan huruf A,"
-HURUF_B = "Ilustrasi peragaan huruf B,"
+# Sejak v1.0.3 kartu huruf berlabel huruf itu saja ("A", "B", ...).
+HURUF_A = "A"
+HURUF_B = "B"
 
 
 def test_kamus_menampilkan_daftar_huruf(home):
     home.tap("Kamus")
     assert home.el("Kamus BISINDO")
     assert home.el("Huruf A-Z")
-    assert home.el_starts(HURUF_A)
-    assert home.el_starts(HURUF_B)
+    assert home.el(HURUF_A)
+    assert home.el(HURUF_B)
     home.shot("daftar huruf kamus")
 
 
@@ -28,21 +29,21 @@ def test_cari_huruf_menampilkan_satu_hasil(home):
     home.tap("Kamus")
     home.type_into("B")
     assert home.el("Hasil Pencarian (1)")
-    assert home.el_starts(HURUF_B)
+    assert home.el(HURUF_B)
     home.shot("cari huruf B")
 
 
-def test_cari_kata_tidak_ada_menampilkan_pesan_kosong(home):
+def test_cari_huruf_tidak_ada_menampilkan_pesan_kosong(home):
     home.tap("Kamus")
     home.type_into("zz")
     assert home.el("Hasil Pencarian (0)")
-    assert home.el("Tidak ada data.")
+    assert home.el("Huruf tidak ditemukan.")
     home.shot("pencarian tanpa hasil")
 
 
 def test_detail_gesture_huruf(home):
     home.tap("Kamus")
-    home.tap_starts(HURUF_A)
+    home.tap(HURUF_A)
     assert home.el("Detail Gesture")
     assert home.el("Cara Melakukan")
     assert home.el("A")
