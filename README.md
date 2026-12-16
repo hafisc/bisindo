@@ -39,6 +39,8 @@ Banyak orang ingin berkomunikasi dengan teman tuli tetapi belum menguasai bahasa
 
 ## Tampilan Aplikasi
 
+### Aplikasi Mobile
+
 <table>
   <tr>
     <td align="center"><img src="mobile/docs/screenshots/onboarding-1.webp" width="240" alt="Onboarding 1"><br><sub><b>Onboarding 1</b></sub></td>
@@ -54,6 +56,18 @@ Banyak orang ingin berkomunikasi dengan teman tuli tetapi belum menguasai bahasa
     <td align="center"><img src="mobile/docs/screenshots/kamus-detail.webp" width="240" alt="Detail Huruf"><br><sub><b>Detail Huruf</b></sub></td>
     <td align="center"><img src="mobile/docs/screenshots/riwayat.webp" width="240" alt="Riwayat"><br><sub><b>Riwayat</b></sub></td>
     <td align="center"><img src="mobile/docs/screenshots/profil.webp" width="240" alt="Profil"><br><sub><b>Profil</b></sub></td>
+  </tr>
+</table>
+
+### Panel Admin (Web)
+
+<table>
+  <tr>
+    <td align="center" colspan="2"><img src="web/docs/screenshots/admin-dashboard.webp" width="820" alt="Dashboard admin"><br><sub><b>Dashboard</b>: ringkasan pengguna, deteksi, dan huruf yang paling sering terdeteksi</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="web/docs/screenshots/admin-dataset.webp" width="400" alt="Kelola dataset"><br><sub><b>Dataset</b>: unggah CSV landmark dan lihat sebaran kelas</sub></td>
+    <td align="center"><img src="web/docs/screenshots/admin-model.webp" width="400" alt="Kelola model"><br><sub><b>Model</b>: unggah versi model SVM dan lihat model yang aktif</sub></td>
   </tr>
 </table>
 
