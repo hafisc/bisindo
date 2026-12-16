@@ -14,6 +14,7 @@ import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
 
 class MainActivity : FlutterActivity(), HandLandmarkerHelper.LandmarkerListener {
 
@@ -27,6 +28,10 @@ class MainActivity : FlutterActivity(), HandLandmarkerHelper.LandmarkerListener 
     private var handLandmarkerHelper: HandLandmarkerHelper? = null
     private val backgroundExecutor: ExecutorService = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
+    private val isFrameInFlight = AtomicBoolean(false)
+
+    @Volatile
+    private var isScanClosed = false
 
     override fun configureFlutterEngine(@NonNull flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -52,15 +57,40 @@ class MainActivity : FlutterActivity(), HandLandmarkerHelper.LandmarkerListener 
         methodChannel?.setMethodCallHandler { call: MethodCall, result: MethodChannel.Result ->
             when (call.method) {
                 "isAvailable" -> result.success(handLandmarkerHelper?.isAvailable() ?: false)
+                "ensureAvailable" -> handleEnsureAvailable(result)
                 "processJpegFrame" -> handleJpegFrame(call, result)
                 "processYuvFrame" -> handleYuvFrame(call, result)
                 "close" -> {
-                    handLandmarkerHelper?.close()
+                    isScanClosed = true
+                    backgroundExecutor.execute {
+                        handLandmarkerHelper?.close()
+                    }
                     result.success(null)
                 }
                 else -> result.notImplemented()
             }
         }
+    }
+
+    private fun handleEnsureAvailable(result: MethodChannel.Result) {
+        isScanClosed = false
+        val helper = handLandmarkerHelper
+        if (helper == null) {
+            result.success(
+                mapOf(
+                    "available" to false,
+                    "error" to "Deteksi tangan MediaPipe tidak tersedia di perangkat ini."
+                )
+            )
+            return
+        }
+        val available = helper.ensureInitialized()
+        result.success(
+            mapOf(
+                "available" to available,
+                "error" to helper.lastError
+            )
+        )
     }
 
     /** Buka kotak masuk aplikasi email (Gmail, dsb.). False bila tidak ada. */
@@ -82,18 +112,26 @@ class MainActivity : FlutterActivity(), HandLandmarkerHelper.LandmarkerListener 
             result.error("INVALID_ARG", "Frame bytes null", null)
             return
         }
+        if (isScanClosed || !isFrameInFlight.compareAndSet(false, true)) {
+            result.success(false)
+            return
+        }
 
         backgroundExecutor.execute {
             try {
-                val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-                if (bitmap != null) {
-                    handLandmarkerHelper?.detectLiveStream(bitmap, rotation)
+                if (!isScanClosed) {
+                    val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                    if (bitmap != null) {
+                        handLandmarkerHelper?.detectLiveStream(bitmap, rotation)
+                    }
                 }
             } catch (e: Throwable) {
                 Log.e(TAG, "Error decode JPEG: ${e.message}", e)
+            } finally {
+                isFrameInFlight.set(false)
+                mainHandler.post { result.success(true) }
             }
         }
-        result.success(true)
     }
 
     private fun handleYuvFrame(call: MethodCall, result: MethodChannel.Result) {
@@ -104,25 +142,48 @@ class MainActivity : FlutterActivity(), HandLandmarkerHelper.LandmarkerListener 
         val height = call.argument<Int>("height") ?: 0
         val yRowStride = call.argument<Int>("yRowStride") ?: width
         val uvRowStride = call.argument<Int>("uvRowStride") ?: width
+        val uRowStride = call.argument<Int>("uRowStride") ?: uvRowStride
+        val vRowStride = call.argument<Int>("vRowStride") ?: uvRowStride
         val uvPixelStride = call.argument<Int>("uvPixelStride") ?: 1
+        val uPixelStride = call.argument<Int>("uPixelStride") ?: uvPixelStride
+        val vPixelStride = call.argument<Int>("vPixelStride") ?: uvPixelStride
         val rotation = call.argument<Int>("rotation") ?: 0
 
         if (y == null || u == null || v == null || width <= 0 || height <= 0) {
             result.error("INVALID_ARG", "YUV data invalid", null)
             return
         }
+        if (isScanClosed || !isFrameInFlight.compareAndSet(false, true)) {
+            result.success(false)
+            return
+        }
 
         backgroundExecutor.execute {
             try {
-                val bitmap = YuvUtils.yuv420ToBitmap(y, u, v, width, height, yRowStride, uvRowStride, uvPixelStride)
-                if (bitmap != null) {
-                    handLandmarkerHelper?.detectLiveStream(bitmap, rotation)
+                if (!isScanClosed) {
+                    val bitmap = YuvUtils.yuv420ToBitmap(
+                        y,
+                        u,
+                        v,
+                        width,
+                        height,
+                        yRowStride,
+                        uRowStride,
+                        vRowStride,
+                        uPixelStride,
+                        vPixelStride
+                    )
+                    if (bitmap != null) {
+                        handLandmarkerHelper?.detectLiveStream(bitmap, rotation)
+                    }
                 }
             } catch (e: Throwable) {
                 Log.e(TAG, "Error convert YUV: ${e.message}", e)
+            } finally {
+                isFrameInFlight.set(false)
+                mainHandler.post { result.success(true) }
             }
         }
-        result.success(true)
     }
 
     override fun onResults(result: HandLandmarkerResult) {
@@ -146,13 +207,17 @@ class MainActivity : FlutterActivity(), HandLandmarkerHelper.LandmarkerListener 
         }
 
         mainHandler.post {
-            methodChannel?.invokeMethod("onHandLandmarks", allHands)
+            if (!isScanClosed) {
+                methodChannel?.invokeMethod("onHandLandmarks", allHands)
+            }
         }
     }
 
     override fun onError(error: String) {
         mainHandler.post {
-            methodChannel?.invokeMethod("onLandmarkError", error)
+            if (!isScanClosed) {
+                methodChannel?.invokeMethod("onLandmarkError", error)
+            }
         }
     }
 

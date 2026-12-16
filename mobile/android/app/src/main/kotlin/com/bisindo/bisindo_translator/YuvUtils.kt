@@ -1,15 +1,14 @@
 package com.bisindo.bisindo_translator
 
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.graphics.ImageFormat
-import android.graphics.Rect
-import android.graphics.YuvImage
-import java.io.ByteArrayOutputStream
 import kotlin.math.min
 
 object YuvUtils {
 
+    /**
+     * Konversi langsung plane YUV_420_888 menjadi Bitmap ARGB_8888 tanpa
+     * melalui kompresi JPEG sementara agar lebih cepat dan hemat memori.
+     */
     fun yuv420ToBitmap(
         yPlane: ByteArray,
         uPlane: ByteArray,
@@ -17,41 +16,45 @@ object YuvUtils {
         width: Int,
         height: Int,
         yRowStride: Int,
-        uvRowStride: Int,
-        uvPixelStride: Int
+        uRowStride: Int,
+        vRowStride: Int,
+        uPixelStride: Int,
+        vPixelStride: Int
     ): Bitmap? {
-        val nv21 = ByteArray(width * height * 3 / 2)
-        var yPos = 0
-        for (row in 0 until height) {
-            val srcOffset = row * yRowStride
-            if (srcOffset < yPlane.size) {
-                val length = min(width, yPlane.size - srcOffset)
-                System.arraycopy(yPlane, srcOffset, nv21, yPos, length)
-            }
-            yPos += width
-        }
+        if (width <= 0 || height <= 0) return null
 
-        var uvPos = width * height
+        val pixels = IntArray(width * height)
         val uvHeight = height / 2
         val uvWidth = width / 2
-        for (row in 0 until uvHeight) {
-            val uRowStart = row * uvRowStride
-            val vRowStart = row * uvRowStride
-            for (col in 0 until uvWidth) {
-                val vIndex = vRowStart + col * uvPixelStride
-                val uIndex = uRowStart + col * uvPixelStride
-                if (vIndex < vPlane.size && uIndex < uPlane.size && uvPos + 1 < nv21.size) {
-                    nv21[uvPos++] = vPlane[vIndex]
-                    nv21[uvPos++] = uPlane[uIndex]
-                }
+
+        for (row in 0 until height) {
+            val yRowOffset = row * yRowStride
+            val uvRow = min(row / 2, uvHeight - 1).coerceAtLeast(0)
+            val uRowOffset = uvRow * uRowStride
+            val vRowOffset = uvRow * vRowStride
+            val outRowOffset = row * width
+
+            for (col in 0 until width) {
+                val yIndex = yRowOffset + col
+                if (yIndex >= yPlane.size) continue
+
+                val uvCol = min(col / 2, uvWidth - 1).coerceAtLeast(0)
+                val uIndex = uRowOffset + uvCol * uPixelStride
+                val vIndex = vRowOffset + uvCol * vPixelStride
+
+                val yVal = yPlane[yIndex].toInt() and 0xFF
+                val uVal = if (uIndex < uPlane.size) (uPlane[uIndex].toInt() and 0xFF) - 128 else 0
+                val vVal = if (vIndex < vPlane.size) (vPlane[vIndex].toInt() and 0xFF) - 128 else 0
+
+                val r = (yVal + ((1436 * vVal) shr 10)).coerceIn(0, 255)
+                val g = (yVal - ((352 * uVal + 731 * vVal) shr 10)).coerceIn(0, 255)
+                val b = (yVal + ((1815 * uVal) shr 10)).coerceIn(0, 255)
+
+                pixels[outRowOffset + col] = (0xFF shl 24) or (r shl 16) or (g shl 8) or b
             }
         }
 
-        val yuvImage = YuvImage(nv21, ImageFormat.NV21, width, height, null)
-        val out = ByteArrayOutputStream()
-        yuvImage.compressToJpeg(Rect(0, 0, width, height), 70, out)
-        val jpegBytes = out.toByteArray()
-        return BitmapFactory.decodeByteArray(jpegBytes, 0, jpegBytes.size)
+        return Bitmap.createBitmap(pixels, width, height, Bitmap.Config.ARGB_8888)
     }
 }
 

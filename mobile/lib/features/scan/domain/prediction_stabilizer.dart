@@ -16,7 +16,7 @@ class PredictionStabilizer {
   PredictionStabilizer({
     this.windowSize = 5,
     this.minVotes = 3,
-    this.minConfidence = 0.70,
+    this.minConfidence = 0.55,
   }) : assert(minVotes > 0 && minVotes <= windowSize);
 
   final int windowSize;

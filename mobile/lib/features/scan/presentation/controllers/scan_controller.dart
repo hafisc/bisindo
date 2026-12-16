@@ -221,6 +221,7 @@ class ScanController extends AutoDisposeFamilyNotifier<ScanState, ScanMode>
   late CameraService _cameraService;
 
   StreamSubscription<List<DetectedHand>>? _landmarkSub;
+  StreamSubscription<String>? _landmarkErrorSub;
   Timer? _handsLostTimer;
 
   String? _userId;
@@ -259,6 +260,7 @@ class ScanController extends AutoDisposeFamilyNotifier<ScanState, ScanMode>
 
     WidgetsBinding.instance.addObserver(this);
     _landmarkSub = _landmarkerService.handsStream.listen(_onHands);
+    _landmarkErrorSub = _landmarkerService.errorsStream.listen(_handleLandmarkerError);
 
     _cameraService = cameraFactory(
       onStateChanged: _handleCameraStateChanged,
@@ -273,6 +275,7 @@ class ScanController extends AutoDisposeFamilyNotifier<ScanState, ScanMode>
       _handsLostTimer?.cancel();
       WidgetsBinding.instance.removeObserver(this);
       unawaited(_landmarkSub?.cancel() ?? Future<void>.value());
+      unawaited(_landmarkErrorSub?.cancel() ?? Future<void>.value());
       _cameraService.dispose();
       unawaited(_landmarkerService.dispose());
       unawaited(_ttsService.dispose());
@@ -324,12 +327,29 @@ class ScanController extends AutoDisposeFamilyNotifier<ScanState, ScanMode>
     state = state.copyWith(ttsEnabled: _ttsService.enabled);
   }
 
+  void _handleLandmarkerError(String err) {
+    if (_isDisposed) return;
+    state = state.copyWith(
+      predictionStatus: PredictionStatus.error,
+      predictionError: err,
+    );
+  }
+
   Future<void> initializeCamera() async {
     if (_isDisposed) return;
     state = state.copyWith(cameraError: null);
     await _cameraService.initialize();
     if (_isDisposed) return;
     _syncCameraState();
+    final landmarkerError = await _landmarkerService.ensureAvailable();
+    if (_isDisposed) return;
+    if (landmarkerError != null) {
+      state = state.copyWith(
+        predictionStatus: PredictionStatus.error,
+        predictionError: landmarkerError,
+      );
+      return;
+    }
     unawaited(_checkServer());
   }
 
@@ -375,8 +395,19 @@ class ScanController extends AutoDisposeFamilyNotifier<ScanState, ScanMode>
     }
   }
 
-  /// Coba hubungi server lagi, dipakai tombol "Coba lagi".
-  Future<void> refreshServer() => _checkServer();
+  /// Coba hubungi server dan pastikan deteksi tangan siap, dipakai tombol "Coba lagi".
+  Future<void> refreshServer() async {
+    final landmarkerError = await _landmarkerService.ensureAvailable();
+    if (_isDisposed) return;
+    if (landmarkerError != null) {
+      state = state.copyWith(
+        predictionStatus: PredictionStatus.error,
+        predictionError: landmarkerError,
+      );
+      return;
+    }
+    await _checkServer();
+  }
 
   void toggleSkeleton() {
     state = state.copyWith(showSkeleton: !state.showSkeleton);

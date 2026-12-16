@@ -12,13 +12,39 @@ class NativeHandLandmarkerService {
       MethodChannel('com.bisindo.mediapipe/hand_landmark');
 
   final _handsController = StreamController<List<DetectedHand>>.broadcast();
+  final _errorsController = StreamController<String>.broadcast();
+
   Stream<List<DetectedHand>> get handsStream => _handsController.stream;
+  Stream<String> get errorsStream => _errorsController.stream;
 
   bool _isProcessing = false;
   bool _isDisposed = false;
 
   NativeHandLandmarkerService() {
     _channel.setMethodCallHandler(_handleNativeCall);
+  }
+
+  /// Pastikan MediaPipe di sisi native siap dipakai. Mengembalikan `null`
+  /// bila tersedia, atau pesan galat bila gagal diinisialisasi.
+  Future<String?> ensureAvailable() async {
+    if (_isDisposed) return null;
+    try {
+      final result = await _channel.invokeMethod<dynamic>('ensureAvailable');
+      if (result is Map) {
+        final available = result['available'] == true;
+        if (available) return null;
+        final error = (result['error'] as String?)?.trim();
+        return (error != null && error.isNotEmpty)
+            ? error
+            : 'Deteksi tangan tidak tersedia di perangkat ini.';
+      }
+      return null;
+    } on MissingPluginException {
+      return 'Deteksi tangan tidak didukung di platform ini.';
+    } catch (e) {
+      debugPrint('[NativeHandLandmarker] ensureAvailable error: $e');
+      return 'Gagal menyiapkan deteksi tangan.';
+    }
   }
 
   Future<void> _handleNativeCall(MethodCall call) async {
@@ -33,6 +59,11 @@ class NativeHandLandmarkerService {
         if (!_handsController.isClosed) _handsController.add(hands);
       } catch (e) {
         debugPrint('[NativeHandLandmarker] Parse error: $e');
+      }
+    } else if (call.method == 'onLandmarkError') {
+      final message = call.arguments?.toString().trim();
+      if (message != null && message.isNotEmpty && !_errorsController.isClosed) {
+        _errorsController.add(message);
       }
     }
   }
@@ -59,7 +90,11 @@ class NativeHandLandmarkerService {
           'height': image.height,
           'yRowStride': image.planes[0].bytesPerRow,
           'uvRowStride': image.planes[1].bytesPerRow,
+          'uRowStride': image.planes[1].bytesPerRow,
+          'vRowStride': image.planes[2].bytesPerRow,
           'uvPixelStride': image.planes[1].bytesPerPixel ?? 1,
+          'uPixelStride': image.planes[1].bytesPerPixel ?? 1,
+          'vPixelStride': image.planes[2].bytesPerPixel ?? 1,
           'rotation': sensorOrientation,
         });
       }
@@ -71,10 +106,13 @@ class NativeHandLandmarkerService {
   }
 
   Future<void> dispose() async {
+    if (_isDisposed) return;
     _isDisposed = true;
+    _channel.setMethodCallHandler(null);
     try {
       await _channel.invokeMethod('close');
     } catch (_) {}
     await _handsController.close();
+    await _errorsController.close();
   }
 }

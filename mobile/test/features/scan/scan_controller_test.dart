@@ -78,14 +78,27 @@ class _FakeCameraService implements CameraService {
 class _FakeLandmarkerService implements NativeHandLandmarkerService {
   final StreamController<List<DetectedHand>> _controller =
       StreamController<List<DetectedHand>>.broadcast();
+  final StreamController<String> _errorController =
+      StreamController<String>.broadcast();
 
   bool disposed = false;
+  String? availableError;
 
   @override
   Stream<List<DetectedHand>> get handsStream => _controller.stream;
 
+  @override
+  Stream<String> get errorsStream => _errorController.stream;
+
+  @override
+  Future<String?> ensureAvailable() async => availableError;
+
   void emitHands(List<DetectedHand> hands) {
     if (!_controller.isClosed) _controller.add(hands);
+  }
+
+  void emitError(String error) {
+    if (!_errorController.isClosed) _errorController.add(error);
   }
 
   @override
@@ -98,6 +111,7 @@ class _FakeLandmarkerService implements NativeHandLandmarkerService {
   Future<void> dispose() async {
     disposed = true;
     await _controller.close();
+    await _errorController.close();
   }
 }
 
@@ -279,6 +293,33 @@ void main() {
       expect(api.healthChecks, 1);
     });
 
+    test('landmarker gagal disiapkan menampilkan error tanpa memanggil server', () async {
+      landmarker.availableError = 'MediaPipe gagal dimuat';
+      final container = createContainer();
+      addTearDown(container.dispose);
+
+      final controller =
+          container.read(scanControllerProvider(ScanMode.translate).notifier);
+      await controller.initializeCamera();
+      await _flushMicrotasks();
+
+      final state = container.read(scanControllerProvider(ScanMode.translate));
+      expect(api.healthChecks, 0);
+      expect(state.predictionStatus, PredictionStatus.error);
+      expect(state.predictionError, 'MediaPipe gagal dimuat');
+    });
+
+    test('error runtime dari landmarker diteruskan ke predictionError', () async {
+      final container = createContainer();
+      addTearDown(container.dispose);
+
+      landmarker.emitError('Frame MediaPipe gagal');
+      await _flushMicrotasks();
+
+      final state = container.read(scanControllerProvider(ScanMode.translate));
+      expect(state.predictionStatus, PredictionStatus.error);
+      expect(state.predictionError, 'Frame MediaPipe gagal');
+    });
   });
 
   group('ScanController deteksi & stabilisasi', () {

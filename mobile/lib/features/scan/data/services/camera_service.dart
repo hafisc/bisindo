@@ -63,9 +63,9 @@ class CameraService {
   Future<void> _startCamera(CameraDescription description) async {
     final newController = CameraController(
       description,
-      ResolutionPreset.high,
+      ResolutionPreset.medium,
       enableAudio: false,
-      imageFormatGroup: ImageFormatGroup.jpeg,
+      imageFormatGroup: ImageFormatGroup.yuv420,
     );
 
     try {

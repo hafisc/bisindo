@@ -19,6 +19,10 @@ class HandLandmarkerHelper(
     private var handLandmarker: HandLandmarker? = null
     private var lastTimestampMs: Long = 0
 
+    @Volatile
+    var lastError: String? = null
+        private set
+
     companion object {
         private const val TAG = "HandLandmarkerHelper"
         const val MODEL_NAME = "hand_landmarker.task"
@@ -26,6 +30,14 @@ class HandLandmarkerHelper(
 
     init {
         setupHandLandmarker()
+    }
+
+    @Synchronized
+    fun ensureInitialized(): Boolean {
+        if (handLandmarker == null) {
+            setupHandLandmarker()
+        }
+        return handLandmarker != null
     }
 
     @Synchronized
@@ -46,19 +58,24 @@ class HandLandmarkerHelper(
                     listener.onResults(result)
                 }
                 .setErrorListener { error: RuntimeException ->
-                    Log.e(TAG, "MediaPipe error: ${error.message}", error)
-                    listener.onError(error.message ?: "Unknown MediaPipe error")
+                    val message = error.message ?: "Unknown MediaPipe error"
+                    lastError = message
+                    Log.e(TAG, "MediaPipe error: $message", error)
+                    listener.onError(message)
                 }
                 .build()
 
             handLandmarker = HandLandmarker.createFromOptions(context, options)
+            lastError = null
         } catch (e: Throwable) {
             // UnsatisfiedLinkError (native lib tidak tersedia untuk ABI ini, mis. emulator
             // x86_64) adalah Error, bukan Exception, sehingga harus ditangkap sebagai Throwable
             // agar aplikasi tidak crash saat start.
             handLandmarker = null
-            Log.e(TAG, "Gagal inisialisasi MediaPipe: ${e.message}", e)
-            listener.onError("Gagal inisialisasi MediaPipe: ${e.message}")
+            val message = "Gagal inisialisasi MediaPipe: ${e.message ?: e.javaClass.simpleName}"
+            lastError = message
+            Log.e(TAG, message, e)
+            listener.onError(message)
         }
     }
 
@@ -79,6 +96,9 @@ class HandLandmarkerHelper(
             } else {
                 bitmap
             }
+            if (processedBitmap !== bitmap && !bitmap.isRecycled) {
+                bitmap.recycle()
+            }
 
             val mpImage = BitmapImageBuilder(processedBitmap).build()
 
@@ -90,9 +110,11 @@ class HandLandmarkerHelper(
             lastTimestampMs = frameTime
 
             handLandmarker?.detectAsync(mpImage, frameTime)
-        } catch (e: Exception) {
-            Log.e(TAG, "Error detectAsync: ${e.message}", e)
-            listener.onError("Error detectAsync: ${e.message}")
+        } catch (e: Throwable) {
+            val message = "Error detectAsync: ${e.message ?: e.javaClass.simpleName}"
+            lastError = message
+            Log.e(TAG, message, e)
+            listener.onError(message)
         }
     }
 
